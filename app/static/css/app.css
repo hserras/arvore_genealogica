@@ -75,6 +75,7 @@ th { text-align: left; padding: .4rem .5rem; color: var(--muted); font-weight: 6
 .inline-label select { width: auto; margin: 0; }
 .tree-controls { margin-bottom: .8rem; }
 .tree-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: #fcfbf8; padding: .5rem; }
+.tree-wrap-full { max-height: 75vh; }
 svg.tree { display: block; }
 svg.tree a { cursor: pointer; }
 svg.tree .edge { fill: none; stroke: #b5ae9f; stroke-width: 1.5; }

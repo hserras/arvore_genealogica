@@ -13,6 +13,7 @@
     {% if user %}
       <a href="/">{{ t('nav_home') }}</a>
       <a href="/people">{{ t('nav_people') }}</a>
+      <a href="/tree">{{ t('nav_tree') }}</a>
       <a href="/media">{{ t('nav_media') }}</a>
       <a href="/sources">{{ t('nav_sources') }}</a>
       {% if user.has_role('editor') %}<a href="/changes">{{ t('nav_changes') }}</a>{% endif %}

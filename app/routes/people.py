@@ -7,7 +7,16 @@ from ..deps import get_db, require_role, require_user
 from ..i18n import translator
 from ..models import SEXES, Family, FamilyChild, Person, User, sorted_events
 from ..textutil import normalize_text
-from ..tree import MAX_GENERATIONS, MODES, build_ancestors, build_descendants, clamp_generations, render_svg
+from ..tree import (
+    MAX_GENERATIONS,
+    MODES,
+    build_ancestors,
+    build_descendants,
+    build_forest,
+    clamp_generations,
+    render_forest,
+    render_svg,
+)
 from ..web import flash, get_lang, render, verify_csrf
 
 router = APIRouter()
@@ -120,6 +129,21 @@ def person_detail(
         photos=sorted(person.media, key=lambda m: m.id),
         unions=unions,
         sorted_events=sorted_events,
+    )
+
+
+@router.get("/tree")
+def full_tree(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    trees, people_count, truncated = build_forest(db)
+    unnamed = translator(get_lang(request))("unnamed")
+    return render(
+        request,
+        "full_tree.html",
+        user=user,
+        people_count=people_count,
+        lineages=len(trees),
+        truncated=truncated,
+        svg=render_forest(trees, unnamed) if trees else "",
     )
 
 

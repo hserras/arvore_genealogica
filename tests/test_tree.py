@@ -1,7 +1,7 @@
 import pytest
 from helpers import new_family, new_person
 
-from app.tree import clamp_generations
+from app import tree as tree_module
 
 
 @pytest.fixture
@@ -24,6 +24,105 @@ def family_line(editor):
         editor, partner1=str(ids["father"]), partner2=str(ids["mother"]), child=str(ids["child"])
     )
     return ids
+
+
+def boxes(page: str) -> int:
+    return page.count("<rect")
+
+
+def test_full_tree_shows_each_person_once_with_spouses_beside(editor, family_line):
+    page = editor.get("/tree").text
+    assert boxes(page) == 3  # avô, pai, filho; avó e mãe aparecem como cônjuges
+    for name in ("Avô Antunes", "Pai Antunes", "Filho Antunes"):
+        assert name in page
+    assert "⚭ Avó Antunes" in page and "⚭ Mãe Borges" in page
+    assert "Pessoas: 5 · Linhagens: 1" in page
+    assert f'href="/people/{family_line["child"]}"' in page
+
+
+def test_full_tree_is_available_to_every_role_and_in_the_menu(client, viewer, editor, family_line):
+    assert client.get("/tree").status_code == 303
+    for user in (viewer, editor):
+        response = user.get("/tree")
+        assert response.status_code == 200
+        assert 'href="/tree"' in response.text
+
+
+def test_full_tree_when_empty(editor):
+    page = editor.get("/tree").text
+    assert "Ainda não há pessoas" in page and "<svg" not in page
+
+
+def test_full_tree_separates_unrelated_lineages(editor, family_line):
+    other_parent = new_person(editor, "Outra", "Pessoa", sex="F")
+    other_child = new_person(editor, "Outro", "Filho")
+    new_family(editor, partner1=str(other_parent), child=str(other_child))
+    loner = new_person(editor, "Solitário", "Silva")
+
+    page = editor.get("/tree").text
+    assert "Linhagens: 3" in page
+    assert boxes(page) == 3 + 2 + 1
+    assert "Solitário Silva" in page and f'href="/people/{loner}"' in page
+
+
+def test_spouse_from_outside_keeps_children_of_other_union(editor):
+    root = new_person(editor, "Raiz", "Alfa", sex="M")
+    descendant = new_person(editor, "Descendente", "Alfa", sex="M")
+    outsider = new_person(editor, "Forasteira", "Beta", sex="F")
+    previous = new_person(editor, "Anterior", "Gama", sex="M")
+    stepchild = new_person(editor, "Enteado", "Gama")
+    new_family(editor, partner1=str(root), child=str(descendant))
+    new_family(editor, partner1=str(descendant), partner2=str(outsider))
+    new_family(editor, partner1=str(outsider), partner2=str(previous), child=str(stepchild))
+
+    page = editor.get("/tree").text
+    assert "Enteado Gama" in page  # não se perde por a mãe ter sido mostrada só como cônjuge
+    assert "Linhagens: 2" in page
+    assert boxes(page) == 4  # raiz, descendente, forasteira, enteado
+    assert page.count("Enteado Gama") == 2  # título + texto, mas só uma caixa
+
+
+def test_child_of_two_parent_families_appears_once(editor):
+    biological = new_person(editor, "Biologico", "Silva", sex="M")
+    adoptive = new_person(editor, "Adotivo", "Costa", sex="M")
+    child = new_person(editor, "Filha", "Silva")
+    new_family(editor, partner1=str(biological), child=str(child), relation="biological")
+    new_family(editor, partner1=str(adoptive), child=str(child), relation="adopted")
+
+    page = editor.get("/tree").text
+    assert page.count('<a href="/people/%d"' % child) == 1
+
+
+def test_full_tree_escapes_names(editor):
+    new_person(editor, "<script>alert(1)</script>", "Silva")
+    page = editor.get("/tree").text
+    assert "<script>alert(1)" not in page
+    assert "&lt;script&gt;alert(1)&lt;/script&gt; Silva" in page
+
+
+def test_full_tree_is_cut_when_too_large(editor, family_line, monkeypatch):
+    monkeypatch.setattr(tree_module, "MAX_FOREST_NODES", 2)
+    page = editor.get("/tree").text
+    assert "foi cortada" in page and boxes(page) <= 2
+
+
+def test_full_tree_does_not_query_per_person(editor, app):
+    from sqlalchemy import event
+
+    for i in range(15):
+        parent = new_person(editor, f"Pai{i}", "Teste")
+        child = new_person(editor, f"Filho{i}", "Teste")
+        new_family(editor, partner1=str(parent), child=str(child))
+
+    statements = []
+    engine = app.state.db.engine
+    listener = lambda conn, cursor, statement, *args: statements.append(statement)  # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        assert editor.get("/tree").status_code == 200
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+    assert len(statements) < 25
 
 
 def tree(client, person_id, **params):
@@ -93,6 +192,7 @@ def test_tree_tolerates_bad_parameters(editor, family_line):
 
 
 def test_clamp_generations():
+    clamp_generations = tree_module.clamp_generations
     assert clamp_generations("ancestors", None) == 4
     assert clamp_generations("descendants", "") == 3
     assert clamp_generations("ancestors", "0") == 1

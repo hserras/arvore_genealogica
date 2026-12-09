@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('full_tree_title') }}</h1>
+    {% if user.has_role('editor') %}<a class="button" href="/people/new">{{ t('people_new') }}</a>{% endif %}
+  </div>
+  {% if svg %}
+    <p class="muted">{{ t('full_tree_stats', people=people_count, lineages=lineages) }}</p>
+    {% if truncated %}<div class="flash error">{{ t('full_tree_truncated') }}</div>{% endif %}
+    <p class="muted">{{ t('full_tree_hint') }}</p>
+    <div class="tree-wrap tree-wrap-full">{{ svg }}</div>
+  {% else %}
+    <p class="muted">{{ t('full_tree_empty') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

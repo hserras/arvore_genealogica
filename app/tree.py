@@ -1,15 +1,19 @@
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 from markupsafe import Markup, escape
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
 from .genealogy import birth_sort_key, unions_of
-from .models import Person
+from .models import Family, Person
 
 MODES = ("ancestors", "descendants")
 MAX_GENERATIONS = {"ancestors": 8, "descendants": 6}
 DEFAULT_GENERATIONS = {"ancestors": 4, "descendants": 3}
 MAX_NODES = 300
+MAX_FOREST_NODES = 3000
+TREE_GAP_ROWS = 0.7
 
 BOX_W, BOX_H = 210, 46
 H_GAP, V_GAP, MARGIN = 56, 14, 16
@@ -94,7 +98,7 @@ def build_descendants(db: Session, person: Person, generations: int) -> Tree:
     return Tree(root, "descendants", generations, truncated=state["truncated"])
 
 
-def _assign_rows(node: Node, counter: list[int]) -> None:
+def _assign_rows(node: Node, counter: list[float]) -> None:
     if not node.kids:
         node.row = counter[0]
         counter[0] += 1
@@ -123,11 +127,16 @@ def _y(node: Node) -> float:
     return MARGIN + node.row * (BOX_H + V_GAP)
 
 
-def render_svg(tree: Tree, unnamed: str) -> Markup:
-    """Desenha a árvore em SVG (raiz à esquerda, gerações seguintes à direita)."""
-    counter = [0]
-    _assign_rows(tree.root, counter)
-    nodes = _flatten(tree.root)
+def _draw(trees: list[Tree], unnamed: str, href_for, highlight_roots: bool) -> Markup:
+    """Desenha uma ou mais árvores em SVG (raízes à esquerda, gerações seguintes à direita)."""
+    counter = [0.0]
+    nodes: list[Node] = []
+    for index, tree in enumerate(trees):
+        if index:
+            counter[0] += TREE_GAP_ROWS
+        _assign_rows(tree.root, counter)
+        nodes.extend(_flatten(tree.root))
+    roots = {id(tree.root) for tree in trees}
     max_gen = max(n.gen for n in nodes)
     width = MARGIN * 2 + (max_gen + 1) * BOX_W + max_gen * H_GAP
     height = MARGIN * 2 + counter[0] * BOX_H + (counter[0] - 1) * V_GAP
@@ -149,11 +158,12 @@ def render_svg(tree: Tree, unnamed: str) -> Markup:
         sub = person.life_years
         if node.partners:
             sub = f"{sub} · ⚭ {node.partners}" if sub else f"⚭ {node.partners}"
-        classes = f"node sex-{escape(person.sex)}" + (" root" if node is tree.root else "")
-        href = f"/people/{person.id}/tree?mode={tree.mode}&amp;gen={tree.generations}"
+        classes = f"node sex-{escape(person.sex)}"
+        if highlight_roots and id(node) in roots:
+            classes += " root"
         x, y = _x(node), _y(node)
         parts.append(
-            f'<a href="{href}"><g class="{classes}">'
+            f'<a href="{href_for(person)}"><g class="{classes}">'
             f"<title>{escape(name)}</title>"
             f'<rect x="{x:.0f}" y="{y:.0f}" width="{BOX_W}" height="{BOX_H}" rx="6"/>'
             f'<text class="name" x="{x + 8:.0f}" y="{y + 19:.0f}">{escape(_clip(name, 28))}</text>'
@@ -162,3 +172,100 @@ def render_svg(tree: Tree, unnamed: str) -> Markup:
         )
     parts.append("</svg>")
     return Markup("".join(parts))
+
+
+def render_svg(tree: Tree, unnamed: str) -> Markup:
+    """Árvore centrada numa pessoa; clicar numa caixa recentra a árvore nessa pessoa."""
+    return _draw(
+        [tree],
+        unnamed,
+        lambda person: f"/people/{person.id}/tree?mode={tree.mode}&amp;gen={tree.generations}",
+        highlight_roots=True,
+    )
+
+
+def render_forest(trees: list[Tree], unnamed: str) -> Markup:
+    """Todas as linhagens; clicar numa caixa abre a ficha da pessoa."""
+    return _draw(trees, unnamed, lambda person: f"/people/{person.id}", highlight_roots=False)
+
+
+def build_forest(db: Session, max_nodes: int | None = None) -> tuple[list[Tree], int, bool]:
+    """Árvore completa: devolve (linhagens, número de pessoas, cortada?).
+
+    Cada pessoa aparece no máximo uma vez como caixa. Quem casou com alguém da família aparece junto do
+    cônjuge (⚭); só ganha caixa própria se tiver filhos que ainda não estejam no desenho.
+    """
+    limit = max_nodes or MAX_FOREST_NODES
+    people = {p.id: p for p in db.scalars(select(Person).options(selectinload(Person.events)))}
+    families = db.scalars(select(Family).options(selectinload(Family.children))).all()
+    has_parents = {link.person_id for family in families for link in family.children}
+    unions: dict[int, list[Family]] = defaultdict(list)
+    for family in families:
+        for pid in (family.partner1_id, family.partner2_id):
+            if pid in people:
+                unions[pid].append(family)
+
+    kids_cache: dict[int, list[int]] = {}
+
+    def kids(pid: int) -> list[int]:
+        if pid not in kids_cache:
+            ordered: list[int] = []
+            for family in unions[pid]:
+                links = sorted(
+                    (c for c in family.children if c.person_id in people),
+                    key=lambda c: (birth_sort_key(people[c.person_id]), c.person_id),
+                )
+                ordered.extend(c.person_id for c in links if c.person_id not in ordered)
+            kids_cache[pid] = ordered
+        return kids_cache[pid]
+
+    sizes: dict[int, int] = {}
+
+    def descendants(pid: int, path: frozenset[int] = frozenset()) -> int:
+        if pid in sizes:
+            return sizes[pid]
+        if pid in path:
+            return 0
+        sizes[pid] = 1 + sum(descendants(k, path | {pid}) for k in kids(pid))
+        return sizes[pid]
+
+    order = sorted(people, key=lambda pid: (-descendants(pid), birth_sort_key(people[pid]), pid))
+    placed: set[int] = set()
+    covered: set[int] = set()  # pessoas já mostradas como cônjuge de alguém
+    state = {"total": 0, "truncated": False}
+
+    def grow(pid: int, gen: int, path: frozenset[int]) -> Node:
+        placed.add(pid)
+        state["total"] += 1
+        node = Node(people[pid], gen)
+        names: list[str] = []
+        for family in unions[pid]:
+            other_id = family.partner2_id if family.partner1_id == pid else family.partner1_id
+            other = people.get(other_id)
+            if other is not None:
+                covered.add(other_id)
+                if other.display_name:
+                    names.append(other.display_name)
+        node.partners = ", ".join(dict.fromkeys(names))
+        for kid in kids(pid):
+            if kid in placed or kid in path:
+                continue
+            if state["total"] >= limit:
+                state["truncated"] = True
+                break
+            node.kids.append(grow(kid, gen + 1, path | {pid}))
+        return node
+
+    def needs_node(pid: int) -> bool:
+        if pid in placed:
+            return False
+        return pid not in covered or any(kid not in placed for kid in kids(pid))
+
+    trees: list[Tree] = []
+    while not state["truncated"]:
+        pool = [pid for pid in order if needs_node(pid)]
+        if not pool:
+            break
+        start = next((pid for pid in pool if pid not in has_parents), pool[0])
+        trees.append(Tree(grow(start, 0, frozenset()), "descendants", 0))
+    return trees, len(people), state["truncated"]
