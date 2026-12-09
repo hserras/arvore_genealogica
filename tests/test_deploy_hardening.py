@@ -21,6 +21,15 @@ def test_weak_admin_password_is_ignored_once_users_exist(tmp_path):
     make_app(tmp_path, admin_password=EXAMPLE_ADMIN_PASSWORD)
 
 
+def test_unwritable_data_folder_gives_a_clear_error(tmp_path, monkeypatch):
+    def deny(*_args, **_kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr("tempfile.NamedTemporaryFile", deny)
+    with pytest.raises(RuntimeError, match="não é gravável.*PUID"):
+        make_app(tmp_path)
+
+
 def test_hsts_only_with_secure_cookies(tmp_path):
     from fastapi.testclient import TestClient
 

@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import audit  # noqa: F401  (regista os listeners do registo de alterações)
 from .backup import backup_loop
-from .config import EXAMPLE_ADMIN_PASSWORD, Settings
+from .config import EXAMPLE_ADMIN_PASSWORD, Settings, ensure_writable
 from .db import Database
 from .i18n import TRANSLATIONS
 from .models import User
@@ -55,6 +55,7 @@ def bootstrap_admin(db: Database, settings: Settings) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
+    ensure_writable(settings.data_dir)
 
     db = Database(settings.db_path)
     db.upgrade()

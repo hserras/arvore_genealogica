@@ -1,7 +1,23 @@
 import os
 import secrets
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+
+def ensure_writable(directory: Path) -> None:
+    """Falha cedo, com uma mensagem útil, se a pasta de dados não for gravável (típico em volumes Docker)."""
+    try:
+        with tempfile.NamedTemporaryFile(dir=directory):
+            pass
+    except OSError as exc:
+        uid = getattr(os, "getuid", lambda: "?")()
+        gid = getattr(os, "getgid", lambda: "?")()
+        raise RuntimeError(
+            f"A pasta de dados '{directory}' não é gravável pelo utilizador {uid}:{gid} desta aplicação. "
+            f"Dê permissões à pasta no host (chown -R {uid}:{gid} data) ou ajuste PUID/PGID no .env "
+            "(PUID=0 e PGID=0 usam root). Se a pasta não existia, o Docker criou-a como root."
+        ) from exc
 
 
 def _env_bool(name: str, default: bool) -> bool:
