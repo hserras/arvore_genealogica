@@ -55,6 +55,33 @@ def test_migration_keeps_existing_events(tmp_path):
     assert tuple(row) == ("birth", None, "")
 
 
+def test_migration_marks_people_with_a_death_event_as_deceased(tmp_path):
+    db = Database(tmp_path / "old.db")
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with db.engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0003")
+        for name in ("Falecido", "Outro"):
+            connection.execute(
+                text(
+                    "INSERT INTO people (given_names, surname, birth_surname, nickname, sex, notes,"
+                    " search_text, created_at, updated_at) VALUES (:n, 'Silva', '', '', 'U', '',"
+                    " 'x', datetime('now'), datetime('now'))"
+                ),
+                {"n": name},
+            )
+        connection.execute(
+            text(
+                "INSERT INTO events (person_id, type, description, notes, source_detail, created_at,"
+                " updated_at) VALUES (1, 'death', '', '', '', datetime('now'), datetime('now'))"
+            )
+        )
+        command.upgrade(config, "head")
+        rows = connection.execute(text("SELECT given_names, life_status FROM people ORDER BY id")).all()
+    assert [tuple(r) for r in rows] == [("Falecido", "deceased"), ("Outro", "unknown")]
+
+
 def test_migrations_match_models(tmp_path):
     app = create_app(Settings(data_dir=tmp_path, secret_key="x", cookie_secure=False))
     with app.state.db.engine.connect() as connection:

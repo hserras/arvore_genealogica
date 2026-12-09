@@ -18,6 +18,7 @@ a { color: var(--accent); }
 .topbar .right { display: flex; align-items: center; gap: .8rem; }
 .badge { background: rgba(255, 255, 255, .25); border-radius: 4px; padding: .1rem .4rem; }
 main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; }
+main.wide { max-width: 1700px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; }
 .card.narrow { max-width: 420px; margin-left: auto; margin-right: auto; }
 h1 { margin-top: 0; font-size: 1.4rem; }
@@ -75,7 +76,29 @@ th { text-align: left; padding: .4rem .5rem; color: var(--muted); font-weight: 6
 .inline-label select { width: auto; margin: 0; }
 .tree-controls { margin-bottom: .8rem; }
 .tree-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: #fcfbf8; padding: .5rem; }
-.tree-wrap-full { max-height: 80vh; }
+.tree-layout { display: flex; gap: 1rem; align-items: flex-start; }
+.tree-layout .tree-wrap { flex: 1; min-width: 0; max-height: 78vh; }
+.side-panel { flex: 0 0 380px; max-height: 78vh; overflow: auto; position: sticky; top: .5rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 1rem; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.panel-head h2 { margin: 0 0 .2rem; font-size: 1.2rem; }
+.panel-close { border: none; background: none; font-size: 1.2rem; line-height: 1; padding: .2rem .4rem; cursor: pointer; color: var(--muted); }
+.side-panel h3 { font-size: .95rem; margin: .9rem 0 .3rem; color: var(--muted); }
+.side-panel p { margin: .2rem 0; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+.gallery-small { grid-template-columns: repeat(4, 1fr); margin-top: .8rem; }
+.gallery-small img { height: 64px; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; padding: .5rem .8rem .2rem; margin: 0 0 .8rem; }
+legend { padding: 0 .3rem; color: var(--muted); font-size: .9rem; }
+.small { font-size: .8rem; }
+svg.tree g.selected rect { stroke: var(--accent); stroke-width: 3; fill: #fff6cc; }
+@media (max-width: 900px) {
+  .tree-layout { display: block; }
+  .tree-layout .tree-wrap { width: 100%; max-height: 62vh; }
+  .side-panel {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30;
+    width: auto; max-height: 55vh; border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .2);
+  }
+}
 svg.tree { display: block; }
 svg.tree a { cursor: pointer; }
 svg.tree .edge { fill: none; stroke: #b5ae9f; stroke-width: 1.5; }

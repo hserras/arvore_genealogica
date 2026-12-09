@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block main_class %}wide{% endblock %}
 {% block content %}
 <section class="card">
   <div class="head">
@@ -22,6 +23,6 @@
   {% endif %}
   {% if truncated %}<div class="flash error">{{ t('tree_truncated') }}</div>{% endif %}
   <p class="muted">{{ t('tree_hint') }}</p>
-  <div class="tree-wrap">{{ svg }}</div>
+  {% include "_tree_layout.html" %}
 </section>
 {% endblock %}

@@ -1,5 +1,23 @@
 {% macro person_link(p) -%}
-{% if p %}<a href="/people/{{ p.id }}">{{ p.display_name or t('unnamed') }}</a>{% if p.life_years %} <small class="muted">({{ p.life_years }})</small>{% endif %}{% else %}<span class="muted">{{ t('none') }}</span>{% endif %}
+{% if p %}<a href="/people/{{ p.id }}" data-person-link="{{ p.id }}">{{ p.display_name or t('unnamed') }}</a>{% if p.life_years %} <small class="muted">({{ p.life_years }})</small>{% endif %}{% else %}<span class="muted">{{ t('none') }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro when_where(e) -%}
+{{ [fmt_date(e), (e.place.name if e.place else '')] | select | join(' · ') }}
+{%- endmacro %}
+
+{% macro facts_block(person, facts) -%}
+<dl class="facts">
+  <dt>{{ t('sex') }}</dt><dd>{{ t('sex_' ~ person.sex) }}</dd>
+  <dt>{{ t('life_status') }}</dt>
+  <dd>{{ t('life_' ~ person.life_status) }}{% if facts.age %} · {{ t('age_years' if facts.age[1] else 'age_approx', n=facts.age[0]) }}{% endif %}</dd>
+  {% if person.birth_surname %}<dt>{{ t('birth_surname') }}</dt><dd>{{ person.birth_surname }}</dd>{% endif %}
+  {% if person.nickname %}<dt>{{ t('nickname') }}</dt><dd>{{ person.nickname }}</dd>{% endif %}
+  {% if facts.birth %}<dt>{{ t('ev_birth') }}</dt><dd>{{ when_where(facts.birth) }}</dd>{% endif %}
+  {% if facts.death %}<dt>{{ t('ev_death') }}</dt><dd>{{ when_where(facts.death) }}{% if facts.death.description %} ({{ facts.death.description }}){% endif %}</dd>{% endif %}
+  {% if facts.burial %}<dt>{{ t('ev_burial') }}</dt><dd>{{ when_where(facts.burial) }}</dd>{% endif %}
+  {% if facts.occupation and facts.occupation.description %}<dt>{{ t('ev_occupation') }}</dt><dd>{{ facts.occupation.description }}</dd>{% endif %}
+</dl>
 {%- endmacro %}
 
 {% macro event_rows(events, editable) -%}

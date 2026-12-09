@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block main_class %}wide{% endblock %}
 {% block content %}
 <section class="card">
   <div class="head">
@@ -9,7 +10,7 @@
     <p class="muted">{{ t('full_tree_stats', people=people_count, lineages=lineages) }}</p>
     {% if truncated %}<div class="flash error">{{ t('full_tree_truncated') }}</div>{% endif %}
     <p class="muted">{{ t('full_tree_hint') }}</p>
-    <div class="tree-wrap tree-wrap-full">{{ svg }}</div>
+    {% include "_tree_layout.html" %}
   {% else %}
     <p class="muted">{{ t('full_tree_empty') }}</p>
   {% endif %}

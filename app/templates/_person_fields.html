@@ -1,0 +1,41 @@
+{# Campos da pessoa, partilhados pelo formulário completo e pelo painel lateral. Espera: form, places, life_statuses #}
+{% set dl = dl_id or 'places' %}
+<label>{{ t('given_names') }}<input name="given_names" value="{{ form.given_names }}" maxlength="200"></label>
+<label>{{ t('surname') }}<input name="surname" value="{{ form.surname }}" maxlength="200"></label>
+<label>{{ t('birth_surname') }}<input name="birth_surname" value="{{ form.birth_surname }}" maxlength="200"></label>
+<label>{{ t('nickname') }}<input name="nickname" value="{{ form.nickname }}" maxlength="120"></label>
+<label>{{ t('sex') }}
+  <select name="sex">
+    {% for s in ['M', 'F', 'U'] %}<option value="{{ s }}" {{ 'selected' if form.sex == s }}>{{ t('sex_' ~ s) }}</option>{% endfor %}
+  </select>
+</label>
+<label>{{ t('life_status') }}
+  <select name="life_status">
+    {% for s in life_statuses %}<option value="{{ s }}" {{ 'selected' if form.life_status == s }}>{{ t('life_' ~ s) }}</option>{% endfor %}
+  </select>
+</label>
+
+<fieldset>
+  <legend>{{ t('ev_birth') }}</legend>
+  <label>{{ t('field_date') }}<input name="birth_date" value="{{ form.birth_date }}" maxlength="60" autocomplete="off"></label>
+  <label>{{ t('event_place') }}<input name="birth_place" value="{{ form.birth_place }}" maxlength="255" list="{{ dl }}" autocomplete="off"></label>
+</fieldset>
+
+<fieldset>
+  <legend>{{ t('ev_death') }}</legend>
+  <p class="muted small">{{ t('death_hint') }}</p>
+  <label>{{ t('field_date') }}<input name="death_date" value="{{ form.death_date }}" maxlength="60" autocomplete="off"></label>
+  <label>{{ t('event_place') }}<input name="death_place" value="{{ form.death_place }}" maxlength="255" list="{{ dl }}" autocomplete="off"></label>
+  <label>{{ t('death_cause') }}<input name="death_cause" value="{{ form.death_cause }}" maxlength="255"></label>
+</fieldset>
+
+<fieldset>
+  <legend>{{ t('ev_burial') }}</legend>
+  <label>{{ t('field_date') }}<input name="burial_date" value="{{ form.burial_date }}" maxlength="60" autocomplete="off"></label>
+  <label>{{ t('event_place') }}<input name="burial_place" value="{{ form.burial_place }}" maxlength="255" list="{{ dl }}" autocomplete="off"></label>
+</fieldset>
+
+<p class="muted small">{{ t('date_hint') }}</p>
+<label>{{ t('ev_occupation') }}<input name="occupation" value="{{ form.occupation }}" maxlength="255"></label>
+<label>{{ t('notes') }}<textarea name="notes" rows="4">{{ form.notes }}</textarea></label>
+<datalist id="{{ dl }}">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>

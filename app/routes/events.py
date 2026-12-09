@@ -106,6 +106,10 @@ def _apply(db: Session, event: Event, kind: str, form: dict, user: User) -> str 
     event.description = form["description"].strip()[:255]
     event.notes = form["notes"].strip()
     event.updated_by_id = user.id
+    if kind == "person" and event.type == "death":
+        person = db.get(Person, event.person_id)
+        if person is not None:
+            person.life_status = "deceased"
     return None
 
 

@@ -19,12 +19,14 @@ from .textutil import normalize_text
 
 ROLES = ("viewer", "editor", "admin")
 SEXES = ("M", "F", "U")
+LIFE_STATUSES = ("unknown", "living", "deceased")
 UNION_TYPES = ("married", "partners", "unknown")
 RELATIONS = ("biological", "adopted", "foster")
 PERSON_EVENT_TYPES = (
-    "birth", "baptism", "death", "burial", "residence", "occupation", "education", "migration", "other",
+    "birth", "baptism", "confirmation", "death", "burial", "residence", "occupation", "education",
+    "religion", "nationality", "military", "migration", "other",
 )
-FAMILY_EVENT_TYPES = ("marriage", "engagement", "divorce", "other")
+FAMILY_EVENT_TYPES = ("marriage", "engagement", "divorce", "separation", "other")
 
 
 def utcnow() -> datetime:
@@ -135,6 +137,7 @@ class Person(AuditMixin, Base):
     birth_surname: Mapped[str] = mapped_column(String(200), default="")
     nickname: Mapped[str] = mapped_column(String(120), default="")
     sex: Mapped[str] = mapped_column(String(1), default="U")
+    life_status: Mapped[str] = mapped_column(String(10), default="unknown")
     notes: Mapped[str] = mapped_column(Text, default="")
     search_text: Mapped[str] = mapped_column(String(800), default="")
 
@@ -159,6 +162,8 @@ class Person(AuditMixin, Base):
             return ""
 
         born, died = year("birth"), year("death")
+        if born and not died and self.life_status == "deceased":
+            return f"{born}–?"
         return f"{born}–{died}" if born or died else ""
 
 

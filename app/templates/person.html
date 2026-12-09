@@ -18,11 +18,7 @@
       {% endif %}
     </div>
   </div>
-  <dl class="facts">
-    <dt>{{ t('sex') }}</dt><dd>{{ t('sex_' ~ person.sex) }}</dd>
-    {% if person.birth_surname %}<dt>{{ t('birth_surname') }}</dt><dd>{{ person.birth_surname }}</dd>{% endif %}
-    {% if person.nickname %}<dt>{{ t('nickname') }}</dt><dd>{{ person.nickname }}</dd>{% endif %}
-  </dl>
+  {{ m.facts_block(person, facts) }}
   {% if person.notes %}<p class="notes">{{ person.notes }}</p>{% endif %}
 </section>
 

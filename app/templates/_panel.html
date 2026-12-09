@@ -1,0 +1,56 @@
+{# Fragmento do painel lateral das árvores (carregado por JavaScript) #}
+{% import "_macros.html" as m with context %}
+<div class="panel-head">
+  <h2>{{ person.display_name or t('unnamed') }}</h2>
+  <button type="button" class="panel-close" data-panel-close aria-label="{{ t('close') }}">✕</button>
+</div>
+<p class="muted">{{ person.life_years }}</p>
+{% if saved %}<div class="flash success">{{ t('flash_person_updated') }}</div>{% endif %}
+{% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
+
+<div data-panel-view {{ 'hidden' if edit }}>
+  {{ m.facts_block(person, facts) }}
+  {% if person.notes %}<p class="notes">{{ person.notes }}</p>{% endif %}
+
+  {% if photos %}
+  <div class="gallery gallery-small">
+    {% for ph in photos %}<a href="/media/{{ ph.id }}"><img src="/media/{{ ph.id }}/thumb" alt="{{ ph.caption or ph.original_name }}" loading="lazy"></a>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if parent_families %}
+  <h3>{{ t('parents') }}</h3>
+  {% for fam in parent_families %}
+    <p>{{ m.person_link(fam.partner1) }}{% if fam.partner2 %} &amp; {{ m.person_link(fam.partner2) }}{% endif %}</p>
+  {% endfor %}
+  {% endif %}
+
+  {% if unions %}
+  <h3>{{ t('unions') }}</h3>
+  {% for fam in unions %}
+    {% set other = fam.partner2 if fam.partner1_id == person.id else fam.partner1 %}
+    <p>{{ m.person_link(other) }}
+      {% if fam.children %}<br><small class="muted">{{ t('children') }}:
+        {% for c in fam.children %}{{ m.person_link(c.person) }}{{ ', ' if not loop.last }}{% endfor %}
+      </small>{% endif %}
+    </p>
+  {% endfor %}
+  {% endif %}
+
+  <div class="panel-actions">
+    <a class="button" href="/people/{{ person.id }}">{{ t('view_profile') }}</a>
+    <a class="button" href="/people/{{ person.id }}/tree?mode=ancestors">{{ t('tree_ancestors') }}</a>
+    <a class="button" href="/people/{{ person.id }}/tree?mode=descendants">{{ t('tree_descendants') }}</a>
+    {% if form is not none %}<button type="button" class="primary" data-panel-edit>{{ t('edit') }}</button>{% endif %}
+  </div>
+</div>
+
+{% if form is not none %}
+<form method="post" action="/people/{{ person.id }}/panel" data-panel-form {{ 'hidden' if not edit }}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% set dl_id = 'places-panel' %}
+  {% include "_person_fields.html" %}
+  <button class="primary">{{ t('save') }}</button>
+  <button type="button" data-panel-cancel>{{ t('cancel') }}</button>
+</form>
+{% endif %}

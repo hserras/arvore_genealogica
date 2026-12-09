@@ -91,3 +91,118 @@ document.querySelectorAll("select.js-picker").forEach((select) => {
     });
   }
 });
+
+// Painel lateral das árvores: clicar numa pessoa mostra (e permite editar) os dados sem sair da árvore.
+const treeLayout = document.querySelector("[data-tree-layout]");
+if (treeLayout) {
+  const panel = treeLayout.querySelector("#side-panel");
+  const body = panel.querySelector(".side-panel-body");
+  let selectedId = null;
+
+  const markSelected = () => {
+    treeLayout.querySelectorAll("svg.tree g.selected").forEach((g) => g.classList.remove("selected"));
+    if (selectedId === null) return;
+    const link = treeLayout.querySelector(`svg.tree a[data-person="${selectedId}"]`);
+    if (link) link.querySelector("g").classList.add("selected");
+  };
+
+  const closePanel = () => {
+    panel.hidden = true;
+    selectedId = null;
+    markSelected();
+  };
+
+  const showFragment = (html, id) => {
+    body.innerHTML = html;
+    panel.hidden = false;
+    selectedId = id;
+    markSelected();
+  };
+
+  const showError = () => {
+    body.textContent = panel.dataset.error || "";
+    panel.hidden = false;
+  };
+
+  // Pedidos ao servidor; se a sessão expirou, vai para o login em vez de injetar a página de login no painel.
+  const request = async (url, options = {}) => {
+    const response = await fetch(url, { credentials: "same-origin", ...options });
+    if (response.redirected && new URL(response.url).pathname === "/login") {
+      window.location.href = response.url;
+      return null;
+    }
+    return response;
+  };
+
+  const openPerson = async (id, edit = false) => {
+    try {
+      const response = await request(`/people/${id}/panel${edit ? "?edit=1" : ""}`);
+      if (!response) return;
+      if (!response.ok) return showError();
+      showFragment(await response.text(), id);
+    } catch {
+      showError();
+    }
+  };
+
+  const refreshTree = async () => {
+    const response = await request(window.location.href);
+    if (!response || !response.ok) return;
+    const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    const fresh = doc.querySelector("[data-tree-layout] .tree-wrap");
+    const current = treeLayout.querySelector(".tree-wrap");
+    if (!fresh || !current) return;
+    const { scrollLeft, scrollTop } = current;
+    current.innerHTML = fresh.innerHTML;
+    current.scrollLeft = scrollLeft;
+    current.scrollTop = scrollTop;
+    markSelected();
+  };
+
+  const plainClick = (event) =>
+    event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+
+  treeLayout.addEventListener("click", (event) => {
+    const box = event.target.closest("svg.tree a[data-person]");
+    if (box && plainClick(event)) {
+      event.preventDefault();
+      openPerson(box.dataset.person);
+      return;
+    }
+    const relative = event.target.closest("#side-panel [data-person-link]");
+    if (relative && plainClick(event)) {
+      event.preventDefault();
+      openPerson(relative.dataset.personLink);
+      return;
+    }
+    if (event.target.closest("[data-panel-close]")) {
+      closePanel();
+    } else if (event.target.closest("[data-panel-edit], [data-panel-cancel]")) {
+      const editing = Boolean(event.target.closest("[data-panel-edit]"));
+      body.querySelector("[data-panel-view]").hidden = editing;
+      body.querySelector("[data-panel-form]").hidden = !editing;
+    }
+  });
+
+  treeLayout.addEventListener("submit", async (event) => {
+    const form = event.target.closest("form[data-panel-form]");
+    if (!form) return;
+    event.preventDefault();
+    try {
+      const response = await request(form.action, { method: "POST", body: new FormData(form) });
+      if (!response) return;
+      // 200 = guardado, 400 = erro de validação (o fragmento traz a mensagem); outros códigos são falhas
+      if (response.status !== 200 && response.status !== 400) return showError();
+      showFragment(await response.text(), selectedId);
+      if (response.ok) await refreshTree();
+    } catch {
+      showError();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !panel.hidden && !event.target.closest("input, select, textarea")) {
+      closePanel();
+    }
+  });
+}

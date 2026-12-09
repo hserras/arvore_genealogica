@@ -173,7 +173,7 @@ def _draw(trees: list[Tree], unnamed: str, href_for, highlight_roots: bool, flip
                 f"{escape(_clip(line, 30))}</text>"
             )
         parts.append(
-            f'<a href="{href_for(person)}"><g class="{classes}">'
+            f'<a href="{href_for(person)}" data-person="{person.id}"><g class="{classes}">'
             f"<title>{escape(name)}</title>"
             f'<rect x="{left:.0f}" y="{top:.0f}" width="{BOX_W}" height="{BOX_H}" rx="6"/>'
             f"{text}</g></a>"
