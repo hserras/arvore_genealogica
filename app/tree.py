@@ -13,10 +13,10 @@ MAX_GENERATIONS = {"ancestors": 8, "descendants": 6}
 DEFAULT_GENERATIONS = {"ancestors": 4, "descendants": 3}
 MAX_NODES = 300
 MAX_FOREST_NODES = 3000
-TREE_GAP_ROWS = 0.7
+TREE_GAP_COLS = 0.6
 
-BOX_W, BOX_H = 210, 46
-H_GAP, V_GAP, MARGIN = 56, 14, 16
+BOX_W, BOX_H = 180, 58
+COL_GAP, GEN_GAP, MARGIN = 18, 44, 16
 _SEX_ORDER = {"M": 0, "U": 1, "F": 2}
 
 
@@ -24,7 +24,7 @@ _SEX_ORDER = {"M": 0, "U": 1, "F": 2}
 class Node:
     person: Person
     gen: int
-    row: float = 0.0
+    col: float = 0.0
     kids: list["Node"] = field(default_factory=list)
     partners: str = ""
 
@@ -98,14 +98,15 @@ def build_descendants(db: Session, person: Person, generations: int) -> Tree:
     return Tree(root, "descendants", generations, truncated=state["truncated"])
 
 
-def _assign_rows(node: Node, counter: list[float]) -> None:
+def _assign_columns(node: Node, counter: list[float]) -> None:
+    """Folhas ocupam colunas consecutivas; cada pai fica centrado sobre os seus filhos."""
     if not node.kids:
-        node.row = counter[0]
+        node.col = counter[0]
         counter[0] += 1
         return
     for kid in node.kids:
-        _assign_rows(kid, counter)
-    node.row = (node.kids[0].row + node.kids[-1].row) / 2
+        _assign_columns(kid, counter)
+    node.col = (node.kids[0].col + node.kids[-1].col) / 2
 
 
 def _flatten(node: Node) -> list[Node]:
@@ -119,27 +120,30 @@ def _clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-def _x(node: Node) -> float:
-    return MARGIN + node.gen * (BOX_W + H_GAP)
+def _draw(trees: list[Tree], unnamed: str, href_for, highlight_roots: bool, flip: bool = False) -> Markup:
+    """Desenha uma ou mais árvores em SVG na vertical.
 
-
-def _y(node: Node) -> float:
-    return MARGIN + node.row * (BOX_H + V_GAP)
-
-
-def _draw(trees: list[Tree], unnamed: str, href_for, highlight_roots: bool) -> Markup:
-    """Desenha uma ou mais árvores em SVG (raízes à esquerda, gerações seguintes à direita)."""
+    Por defeito a raiz fica em cima e as gerações seguintes por baixo; com `flip` (antepassados) a raiz
+    fica em baixo e os antepassados sobem.
+    """
     counter = [0.0]
     nodes: list[Node] = []
     for index, tree in enumerate(trees):
         if index:
-            counter[0] += TREE_GAP_ROWS
-        _assign_rows(tree.root, counter)
+            counter[0] += TREE_GAP_COLS
+        _assign_columns(tree.root, counter)
         nodes.extend(_flatten(tree.root))
     roots = {id(tree.root) for tree in trees}
     max_gen = max(n.gen for n in nodes)
-    width = MARGIN * 2 + (max_gen + 1) * BOX_W + max_gen * H_GAP
-    height = MARGIN * 2 + counter[0] * BOX_H + (counter[0] - 1) * V_GAP
+    width = MARGIN * 2 + counter[0] * BOX_W + (counter[0] - 1) * COL_GAP
+    height = MARGIN * 2 + (max_gen + 1) * BOX_H + max_gen * GEN_GAP
+
+    def x(node: Node) -> float:
+        return MARGIN + node.col * (BOX_W + COL_GAP)
+
+    def y(node: Node) -> float:
+        level = max_gen - node.gen if flip else node.gen
+        return MARGIN + level * (BOX_H + GEN_GAP)
 
     parts = [
         f'<svg class="tree" xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" '
@@ -147,28 +151,32 @@ def _draw(trees: list[Tree], unnamed: str, href_for, highlight_roots: bool) -> M
     ]
     for node in nodes:
         for kid in node.kids:
-            x1, y1 = _x(node) + BOX_W, _y(node) + BOX_H / 2
-            x2, y2 = _x(kid), _y(kid) + BOX_H / 2
-            mid = x1 + H_GAP / 2
-            parts.append(f'<path class="edge" d="M{x1:.0f} {y1:.0f}H{mid:.0f}V{y2:.0f}H{x2:.0f}"/>')
+            x1, x2 = x(node) + BOX_W / 2, x(kid) + BOX_W / 2
+            y1 = y(node) if flip else y(node) + BOX_H
+            y2 = y(kid) + BOX_H if flip else y(kid)
+            mid = (y1 + y2) / 2
+            parts.append(f'<path class="edge" d="M{x1:.0f} {y1:.0f}V{mid:.0f}H{x2:.0f}V{y2:.0f}"/>')
 
     for node in nodes:
         person = node.person
         name = person.display_name or unnamed
-        sub = person.life_years
-        if node.partners:
-            sub = f"{sub} · ⚭ {node.partners}" if sub else f"⚭ {node.partners}"
+        lines = [line for line in (person.life_years, f"⚭ {node.partners}" if node.partners else "") if line]
         classes = f"node sex-{escape(person.sex)}"
         if highlight_roots and id(node) in roots:
             classes += " root"
-        x, y = _x(node), _y(node)
+        left, top = x(node), y(node)
+        center = left + BOX_W / 2
+        text = f'<text class="name" x="{center:.0f}" y="{top + 20:.0f}">{escape(_clip(name, 24))}</text>'
+        for offset, line in enumerate(lines):
+            text += (
+                f'<text class="sub" x="{center:.0f}" y="{top + 37 + offset * 15:.0f}">'
+                f"{escape(_clip(line, 30))}</text>"
+            )
         parts.append(
             f'<a href="{href_for(person)}"><g class="{classes}">'
             f"<title>{escape(name)}</title>"
-            f'<rect x="{x:.0f}" y="{y:.0f}" width="{BOX_W}" height="{BOX_H}" rx="6"/>'
-            f'<text class="name" x="{x + 8:.0f}" y="{y + 19:.0f}">{escape(_clip(name, 28))}</text>'
-            f'<text class="sub" x="{x + 8:.0f}" y="{y + 36:.0f}">{escape(_clip(sub, 34))}</text>'
-            "</g></a>"
+            f'<rect x="{left:.0f}" y="{top:.0f}" width="{BOX_W}" height="{BOX_H}" rx="6"/>'
+            f"{text}</g></a>"
         )
     parts.append("</svg>")
     return Markup("".join(parts))
@@ -181,6 +189,7 @@ def render_svg(tree: Tree, unnamed: str) -> Markup:
         unnamed,
         lambda person: f"/people/{person.id}/tree?mode={tree.mode}&amp;gen={tree.generations}",
         highlight_roots=True,
+        flip=tree.mode == "ancestors",
     )
 
 
