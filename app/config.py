@@ -11,6 +11,10 @@ def _env_bool(name: str, default: bool) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+# Valor de exemplo do .env.example: nunca deve ser usado a sério.
+EXAMPLE_ADMIN_PASSWORD = "mude-esta-palavra-passe-1"
+
+
 @dataclass
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path("data"))

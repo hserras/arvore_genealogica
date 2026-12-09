@@ -2,6 +2,7 @@
 {% block content %}
 <section class="card narrow">
   <h1>{{ t('login_title') }}</h1>
+  {% if insecure_transport %}<div class="flash error">{{ t('warn_insecure_transport') }}</div>{% endif %}
   {% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
   <form method="post" action="/login">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

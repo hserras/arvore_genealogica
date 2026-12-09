@@ -17,7 +17,8 @@ services:
       BACKUP_ENABLED: "${BACKUP_ENABLED:-true}"
       BACKUP_KEEP: "${BACKUP_KEEP:-7}"
       BACKUP_HOUR: "${BACKUP_HOUR:-3}"
-      # IP(s) do reverse proxy autorizados a enviar X-Forwarded-*; use o IP do proxy em vez de "*" se possível.
-      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
+      # Só confia nos cabeçalhos X-Forwarded-* dos IPs aqui indicados. Com um reverse proxy, use o IP do proxy
+      # (ou "*" se a porta da aplicação NÃO estiver acessível a partir da internet).
+      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
     volumes:
       - ./data:/data

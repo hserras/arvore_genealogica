@@ -85,6 +85,7 @@ def render(
         t=translator(lang),
         lang=lang,
         csrf_token=get_csrf_token(request),
+        insecure_transport=request.app.state.settings.cookie_secure and request.url.scheme != "https",
         fmt_date=lambda event: format_date(event.date_qual, event.date1, event.date2, lang),
         fmt_dt=lambda value: format_datetime(value, request.app.state.settings.timezone),
         fmt_size=format_size,

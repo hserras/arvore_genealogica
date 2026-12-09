@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager, suppress
 from urllib.parse import quote
 
@@ -11,14 +12,16 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import audit  # noqa: F401  (regista os listeners do registo de alterações)
 from .backup import backup_loop
-from .config import Settings
+from .config import EXAMPLE_ADMIN_PASSWORD, Settings
 from .db import Database
 from .i18n import TRANSLATIONS
 from .models import User
 from .routes import admin, auth, changes, events, families, media, pages, people, sources
 from .routes import backup as backup_routes
-from .security import FailureLimiter, hash_password
+from .security import FailureLimiter, hash_password, password_error
 from .web import BASE_DIR, Forbidden, NotAuthenticated, render
+
+logger = logging.getLogger("arvore")
 
 CSP = (
     "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; "
@@ -33,6 +36,11 @@ def bootstrap_admin(db: Database, settings: Settings) -> None:
     with db.session_factory() as session:
         if session.scalar(select(func.count(User.id))):
             return
+        if settings.admin_password == EXAMPLE_ADMIN_PASSWORD or password_error(settings.admin_password):
+            raise RuntimeError(
+                "ADMIN_PASSWORD é fraca ou é o valor de exemplo. Defina uma palavra-passe própria "
+                "(mínimo 10 caracteres, com letras e números ou símbolos) no ficheiro .env."
+            )
         session.add(
             User(
                 username=settings.admin_username.strip().lower(),
@@ -51,6 +59,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     db = Database(settings.db_path)
     db.upgrade()
     bootstrap_admin(db, settings)
+    if not settings.cookie_secure:
+        logger.warning(
+            "COOKIE_SECURE=false: as sessões funcionam em HTTP simples. Use apenas em testes na rede local."
+        )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -80,6 +92,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
+        if settings.cookie_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=15552000")
         if request.url.path != "/healthz":
             response.headers.setdefault("Cache-Control", "no-store")
         return response

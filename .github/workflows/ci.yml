@@ -36,6 +36,25 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          load: true
+          tags: arvore:ci
+          cache-from: type=gha
+      - name: Arrancar a imagem e verificar
+        run: |
+          mkdir ci-data && chmod 777 ci-data
+          docker run -d --name arvore -p 8000:8000 --user 1000:1000 \
+            -e COOKIE_SECURE=false -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD=ci-test-pass-1 \
+            -v "$PWD/ci-data:/data" arvore:ci
+          trap 'docker logs arvore' EXIT
+          for i in $(seq 1 30); do curl -fsS http://localhost:8000/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8000/healthz
+          curl -fsS http://localhost:8000/login | grep -q csrf_token
+          test -f ci-data/arvore.db
+          docker inspect --format '{{.State.Health.Status}}' arvore
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
           push: true
           tags: |
             ghcr.io/hserras/arvore_genealogica:latest
