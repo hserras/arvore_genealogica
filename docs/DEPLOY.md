@@ -13,7 +13,7 @@ para qualquer máquina com Docker.
 ## Visão geral
 
 ```
-Internet ──443──► Router ──► NAS: Nginx Proxy Manager (HTTPS) ──► NAS: aplicação (:8080, só rede local)
+Internet ──443──► Router ──► NAS: Nginx Proxy Manager (HTTPS) ──► NAS: aplicação (:8081, só rede local)
 ```
 
 Fases: **1.** instalar e testar na rede local → **2.** HTTPS + nome → **3.** abrir o router → **4.** verificar.
@@ -52,12 +52,12 @@ A imagem (`ghcr.io/hserras/arvore_genealogica:latest`) é pública: não precisa
 
 ### 1.3 Testar
 
-- `http://IP-DA-NAS:8080/healthz` deve responder `{"status":"ok"}`.
-- `http://IP-DA-NAS:8080` mostra o login. Entre com o administrador do `.env`.
+- `http://IP-DA-NAS:8081/healthz` deve responder `{"status":"ok"}`.
+- `http://IP-DA-NAS:8081` mostra o login. Entre com o administrador do `.env`.
 - Mude a palavra-passe em **A minha conta** e crie os utilizadores em **Utilizadores**.
 - Depois de entrar, **apague `ADMIN_USERNAME` e `ADMIN_PASSWORD` do `.env`**.
 
-Se a porta 8080 estiver ocupada, mude `HOST_PORT` no `.env`.
+Se a porta 8081 estiver ocupada, mude `HOST_PORT` no `.env`.
 
 ---
 
@@ -101,7 +101,7 @@ services:
     image: jc21/nginx-proxy-manager:latest
     restart: unless-stopped
     ports:
-      - "80:80"      # se a UGOS já usar a 80, use "8081:80"
+      - "80:80"      # se a UGOS já usar a 80, use "8082:80"
       - "443:443"    # se a UGOS já usar a 443, use "8443:443"
       - "81:81"      # painel de administração: NUNCA o reencaminhe no router
     volumes:
@@ -112,7 +112,7 @@ services:
 1. Abra `http://IP-DA-NAS:81`. O login inicial é `admin@example.com` / `changeme`: **mude-o logo**.
 2. **Proxy Hosts → Add**:
    - *Domain Names*: `familiaserras.duckdns.org`
-   - *Forward Hostname / IP*: o IP da NAS · *Forward Port*: `8080` · *Scheme*: `http`
+   - *Forward Hostname / IP*: o IP da NAS · *Forward Port*: `8081` · *Scheme*: `http`
    - Separador **SSL**: *Request a new SSL Certificate* → ative *Force SSL* e *HTTP/2*. Se a porta 80 não
      estiver acessível, use o *DNS Challenge* com o fornecedor DuckDNS e o seu token.
    - Separador **Advanced** (uploads de fotos; o Nginx só aceita 1 MB por defeito):
@@ -124,7 +124,7 @@ services:
    COOKIE_SECURE=true
    FORWARDED_ALLOW_IPS=*
    ```
-   `FORWARDED_ALLOW_IPS=*` é seguro **desde que a porta 8080 não seja reencaminhada no router** (só o proxy a
+   `FORWARDED_ALLOW_IPS=*` é seguro **desde que a porta 8081 não seja reencaminhada no router** (só o proxy a
    alcança). Serve para a aplicação ver o IP real dos visitantes (bloqueio de tentativas falhadas).
 4. Reinicie o projeto da aplicação (na UGOS: parar e iniciar; por SSH: `docker compose up -d`).
 
@@ -137,9 +137,9 @@ Reencaminhe **apenas** para o IP da NAS:
 | Porta externa | Destino (NAS) | Para quê |
 |---|---|---|
 | TCP 443 | 443 (ou 8443 se mudou no NPM) | Acesso HTTPS |
-| TCP 80 | 80 (ou 8081) | Só se usar o desafio HTTP do Let's Encrypt (pode fechar depois; a renovação também precisa dela com esse método) |
+| TCP 80 | 80 (ou 8082) | Só se usar o desafio HTTP do Let's Encrypt (pode fechar depois; a renovação também precisa dela com esse método) |
 
-**Não reencaminhe** 8080 (aplicação), 81 (painel do NPM) nem o painel da UGOS.
+**Não reencaminhe** 8081 (aplicação), 81 (painel do NPM) nem o painel da UGOS.
 
 Se a NAS tiver firewall ativa, permita estas portas.
 
@@ -155,7 +155,7 @@ Teste de **fora da rede** (telemóvel com dados móveis):
 - [ ] Carregar uma foto funciona (se der erro 413, falta o `client_max_body_size`).
 - [ ] Uma conta de *visualizador* não vê botões de edição nem as páginas Alterações/Utilizadores/Cópias.
 - [ ] Em **Cópias de segurança**, criar uma cópia e descarregá-la funciona.
-- [ ] `http://IP-DA-NAS:8080` **não** abre a partir da internet (teste com dados móveis).
+- [ ] `http://IP-DA-NAS:8081` **não** abre a partir da internet (teste com dados móveis).
 - [ ] Depois de 5 palavras-passe erradas a conta fica bloqueada 15 minutos.
 
 ---
