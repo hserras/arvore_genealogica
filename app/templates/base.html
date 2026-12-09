@@ -16,7 +16,7 @@
       <a href="/media">{{ t('nav_media') }}</a>
       <a href="/sources">{{ t('nav_sources') }}</a>
       {% if user.has_role('editor') %}<a href="/changes">{{ t('nav_changes') }}</a>{% endif %}
-      {% if user.role == 'admin' %}<a href="/admin/users">{{ t('nav_users') }}</a>{% endif %}
+      {% if user.role == 'admin' %}<a href="/admin/users">{{ t('nav_users') }}</a><a href="/admin/backup">{{ t('nav_backup') }}</a>{% endif %}
       <a href="/account/password">{{ t('nav_account') }}</a>
     {% endif %}
   </nav>

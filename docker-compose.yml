@@ -14,6 +14,9 @@ services:
       DEFAULT_LANG: "${DEFAULT_LANG:-pt}"
       MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-20}"
       TIMEZONE: "${TIMEZONE:-Europe/Lisbon}"
+      BACKUP_ENABLED: "${BACKUP_ENABLED:-true}"
+      BACKUP_KEEP: "${BACKUP_KEEP:-7}"
+      BACKUP_HOUR: "${BACKUP_HOUR:-3}"
       # IP(s) do reverse proxy autorizados a enviar X-Forwarded-*; use o IP do proxy em vez de "*" se possível.
       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
     volumes:

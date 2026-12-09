@@ -24,10 +24,22 @@ class Settings:
     default_lang: str = "pt"
     max_upload_mb: int = 20
     timezone: str = "Europe/Lisbon"
+    backup_enabled: bool = True
+    backup_keep: int = 7
+    backup_hour: int = 3
+    backup_path: Path | None = None
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "arvore.db"
 
     @property
     def media_dir(self) -> Path:
         return self.data_dir / "media"
+
+    @property
+    def backup_dir(self) -> Path:
+        return self.backup_path or self.data_dir / "backups"
 
     @property
     def max_upload_bytes(self) -> int:
@@ -35,6 +47,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        backup_dir = os.environ.get("BACKUP_DIR", "").strip()
         return cls(
             data_dir=Path(os.environ.get("DATA_DIR", "data")),
             secret_key=os.environ.get("SECRET_KEY", ""),
@@ -44,6 +57,10 @@ class Settings:
             default_lang=os.environ.get("DEFAULT_LANG", "pt"),
             max_upload_mb=int(os.environ.get("MAX_UPLOAD_MB", "20")),
             timezone=os.environ.get("TIMEZONE", "Europe/Lisbon"),
+            backup_enabled=_env_bool("BACKUP_ENABLED", True),
+            backup_keep=max(1, int(os.environ.get("BACKUP_KEEP", "7"))),
+            backup_hour=min(23, max(0, int(os.environ.get("BACKUP_HOUR", "3")))),
+            backup_path=Path(backup_dir) if backup_dir else None,
         )
 
     def resolve_secret_key(self) -> str:

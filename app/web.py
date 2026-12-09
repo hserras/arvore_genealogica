@@ -1,36 +1,19 @@
 import hashlib
-from datetime import datetime, timezone
-from functools import lru_cache
 from pathlib import Path
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from .backup import format_size
 from .dates import format_date
 from .i18n import SUPPORTED, parse_accept_language, translator
 from .models import User
 from .security import new_csrf_token, tokens_match
+from .timeutil import format_datetime
 
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
-
-
-@lru_cache(maxsize=8)
-def _zone(name: str):
-    try:
-        return ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
-        return timezone.utc
-
-
-def format_datetime(value: datetime | None, zone_name: str) -> str:
-    """Os instantes são guardados em UTC (sem fuso); mostra-os no fuso configurado."""
-    if value is None:
-        return ""
-    local = value.replace(tzinfo=timezone.utc).astimezone(_zone(zone_name))
-    return local.strftime("%Y-%m-%d %H:%M")
 
 
 class NotAuthenticated(Exception):
@@ -104,6 +87,7 @@ def render(
         csrf_token=get_csrf_token(request),
         fmt_date=lambda event: format_date(event.date_qual, event.date1, event.date2, lang),
         fmt_dt=lambda value: format_datetime(value, request.app.state.settings.timezone),
+        fmt_size=format_size,
         flashes=request.session.pop("flashes", []),
     )
     return templates.TemplateResponse(request, name, context, status_code=status_code)

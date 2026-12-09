@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
@@ -8,11 +10,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import audit  # noqa: F401  (regista os listeners do registo de alterações)
+from .backup import backup_loop
 from .config import Settings
 from .db import Database
 from .i18n import TRANSLATIONS
 from .models import User
 from .routes import admin, auth, changes, events, families, media, pages, people, sources
+from .routes import backup as backup_routes
 from .security import FailureLimiter, hash_password
 from .web import BASE_DIR, Forbidden, NotAuthenticated, render
 
@@ -44,11 +48,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
 
-    db = Database(settings.data_dir / "arvore.db")
+    db = Database(settings.db_path)
     db.upgrade()
     bootstrap_admin(db, settings)
 
-    app = FastAPI(title="Árvore Genealógica", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        task = asyncio.create_task(backup_loop(settings)) if settings.backup_enabled else None
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+
+    app = FastAPI(
+        title="Árvore Genealógica", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
+    )
     app.state.settings = settings
     app.state.db = db
     app.state.limiter = FailureLimiter()
@@ -103,4 +120,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(media.router)
     app.include_router(sources.router)
     app.include_router(changes.router)
+    app.include_router(backup_routes.router)
     return app

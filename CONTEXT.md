@@ -31,7 +31,10 @@ Aplicação web de árvore genealógica, com visualização e edição, autentic
 - [2026-12-09] CI falhava com `No module named 'app'` (pytest sem a raiz no sys.path) → `pythonpath = .` em `pytest.ini`. CI #2 passou (testes + imagem GHCR). `pytest.exe` está bloqueado localmente; usar `python -m pytest`.
 - [2026-12-09] Fase 2 feita: modelo (Person, Family, FamilyChild, Event, Place), migrações Alembic (`migrations/`, aplicadas no arranque por `Database.upgrade()`), CRUD de pessoas/eventos/famílias (só editor/admin escrevem; visualizador só lê), datas parciais/aproximadas (`app/dates.py`), pesquisa por nome, prevenção de ciclos de antepassados. 52 testes.
 - ATENÇÃO: o `.env.example` NUNCA deve ter palavras-passe reais (o utilizador já tinha posto uma e foi reposto o valor de exemplo).
-- Próximo: fase 5 – backups e import/export GEDCOM; fase 6 – afinar deploy na NAS.
+- Próximo: fase 6 – afinar deploy na NAS (instruções passo a passo UGOS/Docker, reverse proxy, verificação final). GEDCOM: dispensado pelo utilizador (não é preciso).
+- [2026-12-09] Fase 5 feita: cópias de segurança (`app/backup.py`, `app/routes/backup.py`, página `/admin/backup` só admin). Zip = instantâneo consistente do SQLite (API `sqlite3.backup`) + `media/` + `backup.json`; SEM `secret_key`. Automático diário (`BACKUP_HOUR`=3, fuso `TIMEZONE`, `BACKUP_KEEP`=7, `BACKUP_ENABLED`, `BACKUP_DIR` opcional; por defeito `data/backups`), agendador asyncio no lifespan com cópia de recuperação 60 s após o arranque se a última tiver > 26 h. Manual: criar/descarregar/eliminar na página. Restauro documentado no README (manual, container parado). 98 testes (inclui restaurar um zip e abrir a app com ele). Verificado no browser.
+- Decisões do utilizador na fase 5: fazer backup automático E botão no site; GEDCOM não é preciso.
+- `app/timeutil.py` tem `zone()` e `format_datetime()` (reexportado por `app.web`).
 - [2026-12-09] Fase 4 feita: fotos (só JPEG/WebP; validadas com Pillow pelo conteúdo, não pela extensão; ficheiros em `data/media/<uuid>.<ext>` + miniaturas 480px em `data/media/thumbs/`; servidas só a utilizadores autenticados em `/media/{id}/file|thumb`; ligadas a várias pessoas; limite `MAX_UPLOAD_MB`=20 e 413 se Content-Length > limite+1MB), fontes (`/sources`, citadas por eventos com campo de detalhe; URL só http/https), registo de alterações (`app/audit.py`: listener `after_flush` regista create/update/delete de Person, Family, FamilyChild, Event, Media, Source com utilizador e hora em `change_log`; páginas `/changes` e `/people/{id}/history` só para editor/admin; sem valores anteriores, por decisão do utilizador), horas mostradas em `TIMEZONE` (Europe/Lisbon). Migração 0003. 86 testes. Verificado também no browser.
 - Decisões do utilizador na fase 4: fotos só JPEG/WebP; histórico só "quem e quando".
 - Deploy: o reverse proxy tem de permitir uploads (Nginx: `client_max_body_size 25m;`) — está no README.
@@ -44,7 +47,7 @@ Aplicação web de árvore genealógica, com visualização e edição, autentic
 - Datas aceites: `1920`, `05/1920`, `13/05/1920`, `c. 1920`, `antes de`/`depois de`, `entre X e Y` (também em inglês).
 - Apagar pessoa: elimina eventos e ligações de filho; as famílias ficam com o parceiro a NULL.
 - Migrações: gerar com `alembic revision --autogenerate -m "..."` (usa `DATA_DIR`/arvore.db, que tem de estar no `head`). O teste `test_schema.py` garante que migrações == modelos. Em SQLite, alterar tabelas usa batch mode (já ativo); migrações destrutivas devem ser revistas à mão.
-- Ainda por fazer (fases seguintes): hierarquia de locais, GEDCOM, retrato principal por pessoa, zoom/impressão da árvore.
+- Ainda por fazer: hierarquia de locais, retrato principal por pessoa, zoom/impressão da árvore, verificação de consistência das fotos.
 
 ## Fases planeadas
-1. Base (feito) 2. Modelo + CRUD pessoas/famílias/eventos (feito) 3. Visualização da árvore e pesquisa (feito) 4. Média, fontes, histórico de alterações (feito) 5. Backups / import-export GEDCOM 6. Afinar deploy NAS.
+1. Base (feito) 2. Modelo + CRUD pessoas/famílias/eventos (feito) 3. Visualização da árvore e pesquisa (feito) 4. Média, fontes, histórico de alterações (feito) 5. Backups (feito; GEDCOM dispensado) 6. Afinar deploy NAS.

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('backup_title') }}</h1>
+    <form method="post" action="/admin/backup" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="primary">{{ t('backup_create') }}</button>
+    </form>
+  </div>
+  <p class="muted">
+    {% if settings.backup_enabled %}
+      {{ t('backup_auto', hour=settings.backup_hour, tz=settings.timezone, keep=settings.backup_keep) }}
+    {% else %}
+      {{ t('backup_disabled') }}
+    {% endif %}
+  </p>
+  <p class="muted">{{ t('backup_current', db=fmt_size(db_size), media=fmt_size(media_size)) }}</p>
+
+  {% if backups %}
+  <table class="list">
+    <thead>
+      <tr><th>{{ t('backup_created') }}</th><th>{{ t('backup_file') }}</th><th>{{ t('backup_size') }}</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for b in backups %}
+      <tr>
+        <td class="nowrap">{{ fmt_dt(b.created) }}</td>
+        <td>{{ b.name }}</td>
+        <td class="nowrap">{{ fmt_size(b.size) }}</td>
+        <td class="actions">
+          <a href="/admin/backup/{{ b.name }}">{{ t('backup_download') }}</a>
+          <form method="post" action="/admin/backup/{{ b.name }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_backup') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="link-danger">{{ t('delete') }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{{ t('backup_none') }}</p>
+  {% endif %}
+
+  <p class="muted">{{ t('backup_hint') }}</p>
+  <p class="muted"><code>{{ settings.backup_dir }}</code></p>
+</section>
+{% endblock %}

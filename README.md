@@ -3,7 +3,7 @@
 Aplicação web (FastAPI + SQLite) para uma árvore genealógica familiar, com autenticação e perfis
 **visualizador**, **editor** e **administrador**. Interface em português e inglês.
 
-> Estado: fase 4 (pessoas, famílias, eventos, árvore gráfica, fotos, fontes e histórico de alterações). Backups e GEDCOM vêm na fase 5 — ver [CONTEXT.md](CONTEXT.md).
+> Estado: fase 5 (árvore completa com fotos, fontes, histórico e cópias de segurança). Falta afinar o deploy na NAS (fase 6) — ver [CONTEXT.md](CONTEXT.md).
 
 ## Desenvolvimento local
 
@@ -38,6 +38,17 @@ Actualizar: `docker compose pull && docker compose up -d`.
 - Alterar/repor a palavra-passe invalida as sessões existentes.
 - Cabeçalhos de segurança (CSP, X-Frame-Options, etc.).
 
-## Backup
+## Backup e restauro
 
-Copie a pasta `data/` inteira: contém `arvore.db` (pessoas, famílias, eventos, fontes, histórico e utilizadores) e `media/` (fotos e miniaturas). A base de dados e as fotos têm de ser copiadas em conjunto.
+- **Automático:** todos os dias à hora `BACKUP_HOUR` (fuso `TIMEZONE`) é criado `data/backups/arvore-AAAAMMDD-HHMMSS.zip`, e só as últimas `BACKUP_KEEP` ficam guardadas. Se a NAS estiver desligada a essa hora, é criada uma cópia ao arrancar (um minuto depois) quando a última tiver mais de 26 horas.
+- **Manual:** o administrador tem a página **Cópias de segurança** para criar, descarregar e eliminar cópias.
+- Cada cópia contém um instantâneo consistente da base de dados (`arvore.db`), as fotos (`media/`) e `backup.json`. **Não inclui** a chave de sessão (`secret_key`), mas inclui os dados de todos os utilizadores: guarde as cópias em local seguro.
+- As cópias ficam na própria NAS, por isso não protegem contra a falha do disco. Copie a pasta `data/backups` para outro disco ou serviço (por exemplo, com a aplicação de backup da UGOS), ou aponte `BACKUP_DIR` para outra pasta montada no container.
+- Se preferir copiar a pasta `data/` inteira, copie-a de uma só vez (base de dados e fotos andam juntas) e, de preferência, com o container parado.
+
+**Restaurar** (o container tem de estar parado):
+
+1. `docker compose down`
+2. Em `data/`, apague `arvore.db`, `arvore.db-wal`, `arvore.db-shm` e a pasta `media/`.
+3. Extraia o `.zip` para `data/`: ficam `arvore.db` e `media/` (pode ignorar `backup.json`).
+4. `docker compose up -d`. As migrações da base de dados são aplicadas no arranque, mesmo que a cópia seja de uma versão anterior.
