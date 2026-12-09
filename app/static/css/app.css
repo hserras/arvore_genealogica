@@ -1,0 +1,38 @@
+:root {
+  --bg: #f4f1ea;
+  --card: #fff;
+  --ink: #2b2a28;
+  --muted: #7a756c;
+  --accent: #2f6f4f;
+  --danger: #a33a2f;
+  --line: #ddd7ca;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+a { color: var(--accent); }
+.topbar { display: flex; align-items: center; gap: 1.5rem; padding: .6rem 1.2rem; background: var(--accent); color: #fff; flex-wrap: wrap; }
+.topbar a { color: #fff; text-decoration: none; }
+.topbar nav { display: flex; gap: 1rem; flex: 1; }
+.topbar .brand { font-weight: 700; font-size: 1.1rem; }
+.topbar .right { display: flex; align-items: center; gap: .8rem; }
+.badge { background: rgba(255, 255, 255, .25); border-radius: 4px; padding: .1rem .4rem; }
+main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; }
+.card.narrow { max-width: 420px; margin-left: auto; margin-right: auto; }
+h1 { margin-top: 0; font-size: 1.4rem; }
+h2 { font-size: 1.1rem; }
+label { display: block; margin-bottom: .8rem; font-size: .9rem; }
+input, select { display: block; width: 100%; padding: .5rem; margin-top: .25rem; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+button { padding: .45rem .9rem; border: 1px solid var(--line); border-radius: 4px; background: #eee; cursor: pointer; font: inherit; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--danger); border-color: var(--danger); background: #fff; }
+button.link { background: none; border: none; color: #fff; text-decoration: underline; padding: 0; }
+form.inline { display: inline; margin: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+.flash { padding: .6rem .9rem; border-radius: 4px; margin-bottom: 1rem; }
+.flash.success { background: #e3f1e8; border: 1px solid #b6d9c4; }
+.flash.error { background: #f8e3e0; border: 1px solid #e3b5ae; }
+table.users { width: 100%; border-collapse: collapse; }
+table.users th, table.users td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+form.row { display: flex; gap: .4rem; align-items: center; margin-bottom: .4rem; }
+form.row input, form.row select { margin-top: 0; width: auto; }

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('welcome', name=user.display_name or user.username) }}</h1>
+  <p>{{ t('home_' ~ user.role) }}</p>
+  <p class="muted">{{ t('home_soon') }}</p>
+</section>
+{% endblock %}

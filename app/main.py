@@ -1,0 +1,96 @@
+from urllib.parse import quote
+
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import func, select
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
+
+from .config import Settings
+from .db import Database
+from .i18n import TRANSLATIONS
+from .models import User
+from .routes import admin, auth, pages
+from .security import FailureLimiter, hash_password
+from .web import BASE_DIR, Forbidden, NotAuthenticated, render
+
+CSP = (
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; "
+    "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
+)
+
+
+def bootstrap_admin(db: Database, settings: Settings) -> None:
+    """Cria o primeiro administrador a partir do ambiente, se ainda não existirem utilizadores."""
+    if not (settings.admin_username and settings.admin_password):
+        return
+    with db.session_factory() as session:
+        if session.scalar(select(func.count(User.id))):
+            return
+        session.add(
+            User(
+                username=settings.admin_username.strip().lower(),
+                display_name=settings.admin_username,
+                role="admin",
+                password_hash=hash_password(settings.admin_password),
+            )
+        )
+        session.commit()
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+
+    db = Database(settings.data_dir / "arvore.db")
+    db.create_all()
+    bootstrap_admin(db, settings)
+
+    app = FastAPI(title="Árvore Genealógica", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
+    app.state.db = db
+    app.state.limiter = FailureLimiter()
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("Content-Security-Policy", CSP)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        if request.url.path != "/healthz":
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.resolve_secret_key(),
+        session_cookie="arvore_session",
+        max_age=settings.session_max_age,
+        same_site="lax",
+        https_only=settings.cookie_secure,
+    )
+
+    @app.exception_handler(NotAuthenticated)
+    async def _not_authenticated(request: Request, _exc: NotAuthenticated):
+        target = request.url.path if request.method == "GET" else "/"
+        return RedirectResponse(f"/login?next={quote(target)}", status_code=303)
+
+    @app.exception_handler(Forbidden)
+    async def _forbidden(request: Request, exc: Forbidden):
+        key = "err_csrf" if str(exc) == "csrf" else "err_403"
+        return render(request, "error.html", status_code=403, message=key)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        key = f"err_{exc.status_code}"
+        if key not in TRANSLATIONS["pt"]:
+            key = "err_generic"
+        return render(request, "error.html", status_code=exc.status_code, message=key)
+
+    app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+    app.include_router(pages.router)
+    app.include_router(auth.router)
+    app.include_router(admin.router)
+    return app
