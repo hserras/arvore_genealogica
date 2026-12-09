@@ -162,6 +162,26 @@ if (treeLayout) {
   const plainClick = (event) =>
     event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 
+  // Centra a vista: na pessoa indicada; senão na pessoa-raiz (árvore de uma pessoa) ou no meio da árvore.
+  const centerView = (personId = null) => {
+    const wrap = treeLayout.querySelector(".tree-wrap");
+    const svg = wrap && wrap.querySelector("svg.tree");
+    if (!svg) return;
+    const target =
+      (personId !== null && svg.querySelector(`a[data-person="${personId}"]`)) ||
+      (svg.querySelector("g.root") && svg.querySelector("g.root").closest("a"));
+    const wrapBox = wrap.getBoundingClientRect();
+    const box = (target || svg).getBoundingClientRect();
+    const x = box.left - wrapBox.left + wrap.scrollLeft + box.width / 2;
+    wrap.scrollLeft = x - wrap.clientWidth / 2;
+    if (target) {
+      const y = box.top - wrapBox.top + wrap.scrollTop + box.height / 2;
+      wrap.scrollTop = y - wrap.clientHeight / 2;
+    }
+  };
+
+  centerView();
+
   treeLayout.addEventListener("click", (event) => {
     const box = event.target.closest("svg.tree a[data-person]");
     if (box && plainClick(event)) {
@@ -177,6 +197,8 @@ if (treeLayout) {
     }
     if (event.target.closest("[data-panel-close]")) {
       closePanel();
+    } else if (event.target.closest("[data-tree-center]")) {
+      centerView(selectedId);
     } else if (event.target.closest("[data-panel-edit], [data-panel-cancel]")) {
       const editing = Boolean(event.target.closest("[data-panel-edit]"));
       body.querySelector("[data-panel-view]").hidden = editing;

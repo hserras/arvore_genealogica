@@ -99,7 +99,8 @@ svg.tree g.selected rect { stroke: var(--accent); stroke-width: 3; fill: #fff6cc
     width: auto; max-height: 55vh; border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .2);
   }
 }
-svg.tree { display: block; }
+svg.tree { display: block; margin: 0 auto; }
+.tree-toolbar { display: flex; justify-content: flex-end; margin-bottom: .4rem; }
 svg.tree a { cursor: pointer; }
 svg.tree .edge { fill: none; stroke: #b5ae9f; stroke-width: 1.5; }
 svg.tree .node rect { fill: #fff; stroke: var(--line); stroke-width: 1.5; }

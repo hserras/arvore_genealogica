@@ -223,3 +223,10 @@ def test_tree_pages_have_the_side_panel_and_clickable_boxes(editor, viewer):
         assert 'data-tree-layout' in page and 'id="side-panel"' in page
         assert f'data-person="{pid}"' in page
         assert 'class="wide"' in page
+        assert "data-tree-center" in page  # botão para centrar a vista
+
+
+def test_person_tree_marks_the_focus_person_so_the_view_can_centre_on_it(editor):
+    pid = new_person(editor, "Maria", "Silva")
+    assert 'class="node sex-U root"' in editor.get(f"/people/{pid}/tree").text
+    assert 'class="node sex-U root"' not in editor.get("/tree").text
