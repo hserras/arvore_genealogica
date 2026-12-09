@@ -28,6 +28,8 @@ Aplicação web de árvore genealógica, com visualização e edição, autentic
 
 ## Estado
 - [2026-12-09] Fase 1 feita: login/logout, perfis, gestão de utilizadores (admin), alterar palavra-passe, i18n PT/EN, Docker, CI, README. 12 testes a passar.
+- [2026-12-09] CI falhava com `No module named 'app'` (pytest sem a raiz no sys.path) → `pythonpath = .` em `pytest.ini`. CI #2 passou (testes + imagem GHCR). `pytest.exe` está bloqueado localmente; usar `python -m pytest`.
+- ATENÇÃO: o `.env.example` local tem uma palavra-passe real não commitada (alteração do utilizador). NÃO fazer commit dessa alteração; o `.env.example` no git deve ter só valores de exemplo.
 - Próximo: fase 2 – modelo de dados (Pessoa, Família, Evento, Local, Fonte, Média) + CRUD (editor) + migrações (Alembic) antes de haver dados reais.
 
 ## Fases planeadas
