@@ -11,7 +11,7 @@ from .config import Settings
 from .db import Database
 from .i18n import TRANSLATIONS
 from .models import User
-from .routes import admin, auth, pages
+from .routes import admin, auth, events, families, pages, people
 from .security import FailureLimiter, hash_password
 from .web import BASE_DIR, Forbidden, NotAuthenticated, render
 
@@ -44,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
 
     db = Database(settings.data_dir / "arvore.db")
-    db.create_all()
+    db.upgrade()
     bootstrap_admin(db, settings)
 
     app = FastAPI(title="Árvore Genealógica", docs_url=None, redoc_url=None, openapi_url=None)
@@ -93,4 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pages.router)
     app.include_router(auth.router)
     app.include_router(admin.router)
+    app.include_router(people.router)
+    app.include_router(families.router)
+    app.include_router(events.router)
     return app

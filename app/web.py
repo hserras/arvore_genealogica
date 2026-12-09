@@ -5,6 +5,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from .dates import format_date
 from .i18n import SUPPORTED, parse_accept_language, translator
 from .models import User
 from .security import new_csrf_token, tokens_match
@@ -82,6 +83,7 @@ def render(
         t=translator(lang),
         lang=lang,
         csrf_token=get_csrf_token(request),
+        fmt_date=lambda event: format_date(event.date_qual, event.date1, event.date2, lang),
         flashes=request.session.pop("flashes", []),
     )
     return templates.TemplateResponse(request, name, context, status_code=status_code)

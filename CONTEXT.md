@@ -29,8 +29,16 @@ Aplicação web de árvore genealógica, com visualização e edição, autentic
 ## Estado
 - [2026-12-09] Fase 1 feita: login/logout, perfis, gestão de utilizadores (admin), alterar palavra-passe, i18n PT/EN, Docker, CI, README. 12 testes a passar.
 - [2026-12-09] CI falhava com `No module named 'app'` (pytest sem a raiz no sys.path) → `pythonpath = .` em `pytest.ini`. CI #2 passou (testes + imagem GHCR). `pytest.exe` está bloqueado localmente; usar `python -m pytest`.
-- ATENÇÃO: o `.env.example` local tem uma palavra-passe real não commitada (alteração do utilizador). NÃO fazer commit dessa alteração; o `.env.example` no git deve ter só valores de exemplo.
-- Próximo: fase 2 – modelo de dados (Pessoa, Família, Evento, Local, Fonte, Média) + CRUD (editor) + migrações (Alembic) antes de haver dados reais.
+- [2026-12-09] Fase 2 feita: modelo (Person, Family, FamilyChild, Event, Place), migrações Alembic (`migrations/`, aplicadas no arranque por `Database.upgrade()`), CRUD de pessoas/eventos/famílias (só editor/admin escrevem; visualizador só lê), datas parciais/aproximadas (`app/dates.py`), pesquisa por nome, prevenção de ciclos de antepassados. 52 testes.
+- ATENÇÃO: o `.env.example` NUNCA deve ter palavras-passe reais (o utilizador já tinha posto uma e foi reposto o valor de exemplo).
+- Próximo: fase 3 – visualização gráfica da árvore (antepassados/descendentes) e pesquisa melhorada (sem acentos).
+
+## Modelo de dados (fase 2)
+- `people` (nomes, apelido de nascimento, alcunha, sexo, notas), `families` (partner1/partner2 opcionais, tipo de união), `family_children` (família+pessoa, relação biológico/adotivo/acolhimento), `events` (de pessoa OU de família, CHECK de um só dono; data guardada como `date_qual`+`date1`+`date2` ISO parciais + `sort_key`), `places` (nome em texto livre, get-or-create). Auditoria: `created_at/updated_at/updated_by_id`.
+- Datas aceites: `1920`, `05/1920`, `13/05/1920`, `c. 1920`, `antes de`/`depois de`, `entre X e Y` (também em inglês).
+- Apagar pessoa: elimina eventos e ligações de filho; as famílias ficam com o parceiro a NULL.
+- Migrações: gerar com `alembic revision --autogenerate -m "..."` (usa `DATA_DIR`/arvore.db, que tem de estar no `head`). O teste `test_schema.py` garante que migrações == modelos. Em SQLite, alterar tabelas usa batch mode (já ativo); migrações destrutivas devem ser revistas à mão.
+- Ainda por fazer (fases seguintes): média/fontes, histórico de alterações detalhado, hierarquia de locais, GEDCOM, seletores de pessoa com pesquisa (hoje são `<select>`).
 
 ## Fases planeadas
-1. Base (feito) 2. Modelo + CRUD pessoas/famílias/eventos 3. Visualização da árvore e pesquisa 4. Média, fontes, histórico de alterações 5. Backups / import-export GEDCOM 6. Afinar deploy NAS.
+1. Base (feito) 2. Modelo + CRUD pessoas/famílias/eventos (feito) 3. Visualização da árvore e pesquisa 4. Média, fontes, histórico de alterações 5. Backups / import-export GEDCOM 6. Afinar deploy NAS.

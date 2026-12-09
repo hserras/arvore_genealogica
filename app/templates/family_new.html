@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ t('family_new') }}</h1>
+  {% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
+  <form method="post" action="/families/new">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('partner1') }} {{ m.person_select('partner1', people, form.partner1) }}</label>
+    <label>{{ t('partner2') }} {{ m.person_select('partner2', people, form.partner2) }}</label>
+    <label>{{ t('union_type') }}
+      <select name="union_type">
+        {% for u in union_types %}<option value="{{ u }}" {{ 'selected' if form.union_type == u }}>{{ t('union_' ~ u) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('child_optional') }} {{ m.person_select('child', people, form.child) }}</label>
+    <label>{{ t('relation') }}
+      <select name="relation">
+        {% for r in relations %}<option value="{{ r }}" {{ 'selected' if form.relation == r }}>{{ t('rel_' ~ r) }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="primary">{{ t('save') }}</button>
+    <a href="/people">{{ t('cancel') }}</a>
+  </form>
+</section>
+{% endblock %}

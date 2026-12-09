@@ -12,6 +12,7 @@
   <nav>
     {% if user %}
       <a href="/">{{ t('nav_home') }}</a>
+      <a href="/people">{{ t('nav_people') }}</a>
       {% if user.role == 'admin' %}<a href="/admin/users">{{ t('nav_users') }}</a>{% endif %}
       <a href="/account/password">{{ t('nav_account') }}</a>
     {% endif %}

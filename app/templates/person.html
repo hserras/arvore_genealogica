@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% set editor = user.has_role('editor') %}
+<section class="card">
+  <div class="head">
+    <h1>{{ person.display_name or t('unnamed') }} <small class="muted">{{ person.life_years }}</small></h1>
+    {% if editor %}
+    <div class="actions">
+      <a class="button" href="/people/{{ person.id }}/edit">{{ t('person_edit') }}</a>
+      <form method="post" action="/people/{{ person.id }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_person') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="danger">{{ t('person_delete') }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  <dl class="facts">
+    <dt>{{ t('sex') }}</dt><dd>{{ t('sex_' ~ person.sex) }}</dd>
+    {% if person.birth_surname %}<dt>{{ t('birth_surname') }}</dt><dd>{{ person.birth_surname }}</dd>{% endif %}
+    {% if person.nickname %}<dt>{{ t('nickname') }}</dt><dd>{{ person.nickname }}</dd>{% endif %}
+  </dl>
+  {% if person.notes %}<p class="notes">{{ person.notes }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <div class="head">
+    <h2>{{ t('events') }}</h2>
+    {% if editor %}<a class="button" href="/people/{{ person.id }}/events/new">{{ t('event_add') }}</a>{% endif %}
+  </div>
+  {{ m.event_rows(events, editor) }}
+</section>
+
+<section class="card">
+  <div class="head">
+    <h2>{{ t('parents') }}</h2>
+    {% if editor %}<a class="button" href="/families/new?child={{ person.id }}">{{ t('add_parents') }}</a>{% endif %}
+  </div>
+  {% for link in person.child_links %}
+    {% set fam = link.family %}
+    <div class="block">
+      <p>
+        <a href="/families/{{ fam.id }}">{{ t('family') }} #{{ fam.id }}</a>:
+        {{ m.person_link(fam.partner1) }}{% if fam.partner2 %} &amp; {{ m.person_link(fam.partner2) }}{% endif %}
+        <small class="muted">({{ t('rel_' ~ link.relation) }})</small>
+      </p>
+      {% set sibs = fam.children | rejectattr('person_id', 'equalto', person.id) | list %}
+      {% if sibs %}
+      <p class="muted">{{ t('siblings') }}:
+        {% for s in sibs %}{{ m.person_link(s.person) }}{{ ', ' if not loop.last }}{% endfor %}
+      </p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">{{ t('none') }}</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <div class="head">
+    <h2>{{ t('unions') }}</h2>
+    {% if editor %}<a class="button" href="/families/new?partner1={{ person.id }}">{{ t('add_union') }}</a>{% endif %}
+  </div>
+  {% for fam in unions %}
+    {% set other = fam.partner2 if fam.partner1_id == person.id else fam.partner1 %}
+    <div class="block">
+      <p>
+        <a href="/families/{{ fam.id }}">{{ t('union_' ~ fam.union_type) }}</a>:
+        {{ m.person_link(other) }}
+        {% for e in sorted_events(fam.events) %}<small class="muted"> · {{ t('ev_' ~ e.type) }} {{ fmt_date(e) }}</small>{% endfor %}
+      </p>
+      {% if fam.children %}
+      <p class="muted">{{ t('children') }}:
+        {% for c in fam.children %}{{ m.person_link(c.person) }}{{ ', ' if not loop.last }}{% endfor %}
+      </p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">{{ t('none') }}</p>
+  {% endfor %}
+</section>
+{% endblock %}

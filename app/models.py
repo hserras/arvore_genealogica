@@ -1,9 +1,25 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Integer, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 ROLES = ("viewer", "editor", "admin")
+SEXES = ("M", "F", "U")
+UNION_TYPES = ("married", "partners", "unknown")
+RELATIONS = ("biological", "adopted", "foster")
+PERSON_EVENT_TYPES = (
+    "birth", "baptism", "death", "burial", "residence", "occupation", "education", "migration", "other",
+)
+FAMILY_EVENT_TYPES = ("marriage", "engagement", "divorce", "other")
 
 
 def utcnow() -> datetime:
@@ -11,7 +27,15 @@ def utcnow() -> datetime:
 
 
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(
+        naming_convention={
+            "ix": "ix_%(column_0_label)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "pk": "pk_%(table_name)s",
+        }
+    )
 
 
 class User(Base):
@@ -30,3 +54,129 @@ class User(Base):
 
     def has_role(self, minimum: str) -> bool:
         return ROLES.index(self.role) >= ROLES.index(minimum)
+
+
+class AuditMixin:
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    updated_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class Place(Base):
+    __tablename__ = "places"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), unique=True)
+
+
+class Person(AuditMixin, Base):
+    __tablename__ = "people"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    given_names: Mapped[str] = mapped_column(String(200), default="")
+    surname: Mapped[str] = mapped_column(String(200), default="", index=True)
+    birth_surname: Mapped[str] = mapped_column(String(200), default="")
+    nickname: Mapped[str] = mapped_column(String(120), default="")
+    sex: Mapped[str] = mapped_column(String(1), default="U")
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+    events: Mapped[list["Event"]] = relationship(
+        back_populates="person", cascade="all, delete-orphan", foreign_keys="Event.person_id"
+    )
+    child_links: Mapped[list["FamilyChild"]] = relationship(
+        back_populates="person", cascade="all, delete-orphan"
+    )
+
+    @property
+    def display_name(self) -> str:
+        return " ".join(part for part in (self.given_names, self.surname) if part)
+
+    @property
+    def life_years(self) -> str:
+        def year(kind: str) -> str:
+            for event in self.events:
+                if event.type == kind and event.date1:
+                    return event.date1[:4]
+            return ""
+
+        born, died = year("birth"), year("death")
+        return f"{born}–{died}" if born or died else ""
+
+
+class Family(AuditMixin, Base):
+    __tablename__ = "families"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    partner1_id: Mapped[int | None] = mapped_column(
+        ForeignKey("people.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    partner2_id: Mapped[int | None] = mapped_column(
+        ForeignKey("people.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    union_type: Mapped[str] = mapped_column(String(16), default="unknown")
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+    partner1: Mapped[Person | None] = relationship(foreign_keys=[partner1_id])
+    partner2: Mapped[Person | None] = relationship(foreign_keys=[partner2_id])
+    children: Mapped[list["FamilyChild"]] = relationship(
+        back_populates="family", cascade="all, delete-orphan"
+    )
+    events: Mapped[list["Event"]] = relationship(
+        back_populates="family", cascade="all, delete-orphan", foreign_keys="Event.family_id"
+    )
+
+    @property
+    def label(self) -> str:
+        names = [p.display_name for p in (self.partner1, self.partner2) if p and p.display_name]
+        return " & ".join(names)
+
+
+class FamilyChild(Base):
+    __tablename__ = "family_children"
+
+    family_id: Mapped[int] = mapped_column(
+        ForeignKey("families.id", ondelete="CASCADE"), primary_key=True
+    )
+    person_id: Mapped[int] = mapped_column(
+        ForeignKey("people.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    relation: Mapped[str] = mapped_column(String(16), default="biological")
+
+    family: Mapped[Family] = relationship(back_populates="children")
+    person: Mapped[Person] = relationship(back_populates="child_links")
+
+
+class Event(AuditMixin, Base):
+    __tablename__ = "events"
+    __table_args__ = (
+        CheckConstraint("(person_id IS NOT NULL) <> (family_id IS NOT NULL)", name="one_owner"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    person_id: Mapped[int | None] = mapped_column(
+        ForeignKey("people.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    family_id: Mapped[int | None] = mapped_column(
+        ForeignKey("families.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    type: Mapped[str] = mapped_column(String(24))
+    date_qual: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    date1: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    date2: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    sort_key: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    place_id: Mapped[int | None] = mapped_column(
+        ForeignKey("places.id", ondelete="SET NULL"), nullable=True
+    )
+    description: Mapped[str] = mapped_column(String(255), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+    person: Mapped[Person | None] = relationship(back_populates="events", foreign_keys=[person_id])
+    family: Mapped[Family | None] = relationship(back_populates="events", foreign_keys=[family_id])
+    place: Mapped[Place | None] = relationship()
+
+
+def sorted_events(events) -> list[Event]:
+    """Eventos por data; os sem data ficam no fim."""
+    return sorted(events, key=lambda e: (e.sort_key is None, e.sort_key or 0, e.id or 0))

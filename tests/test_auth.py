@@ -1,49 +1,5 @@
-import re
-
-import pytest
 from fastapi.testclient import TestClient
-
-from app.config import Settings
-from app.main import create_app
-
-ADMIN_PW = "admin-pass-123"
-
-
-@pytest.fixture
-def client(tmp_path):
-    settings = Settings(
-        data_dir=tmp_path,
-        secret_key="test-secret",
-        cookie_secure=False,
-        admin_username="admin",
-        admin_password=ADMIN_PW,
-    )
-    with TestClient(create_app(settings), follow_redirects=False) as c:
-        yield c
-
-
-def csrf(client: TestClient, path: str = "/login") -> str:
-    html = client.get(path).text
-    return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
-
-
-def login(client: TestClient, username: str, password: str):
-    return client.post(
-        "/login",
-        data={"username": username, "password": password, "csrf_token": csrf(client)},
-    )
-
-
-def create_user(admin: TestClient, username: str, role: str, password: str = "viewer-pass-123"):
-    return admin.post(
-        "/admin/users",
-        data={
-            "username": username,
-            "role": role,
-            "password": password,
-            "csrf_token": csrf(admin, "/admin/users"),
-        },
-    )
+from helpers import ADMIN_PW, create_user, csrf, login
 
 
 def test_healthz_is_public(client):

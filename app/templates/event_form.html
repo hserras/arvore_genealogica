@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ t('event_edit') if event else t('event_add') }}</h1>
+  <p class="muted"><a href="{{ owner_url }}">{{ owner_label or t('unnamed') }}</a></p>
+  {% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
+  <form method="post" action="{{ '/events/' ~ event.id ~ '/edit' if event else owner_url ~ '/events' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('event_type') }}
+      <select name="type" required>
+        <option value="">{{ t('choose') }}</option>
+        {% for ty in types %}<option value="{{ ty }}" {{ 'selected' if form.type == ty }}>{{ t('ev_' ~ ty) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('event_date') }}<input name="date" value="{{ form.date }}" maxlength="60" autocomplete="off"></label>
+    <p class="muted">{{ t('date_hint') }}</p>
+    <label>{{ t('event_place') }}<input name="place" value="{{ form.place }}" maxlength="255" list="places" autocomplete="off"></label>
+    <datalist id="places">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>
+    <label>{{ t('event_description') }}<input name="description" value="{{ form.description }}" maxlength="255"></label>
+    <label>{{ t('notes') }}<textarea name="notes" rows="3">{{ form.notes }}</textarea></label>
+    <button class="primary">{{ t('save') }}</button>
+    <a href="{{ owner_url }}">{{ t('cancel') }}</a>
+  </form>
+</section>
+{% endblock %}

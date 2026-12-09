@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% set editor = user.has_role('editor') %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('family') }}: {{ family.label or t('no_partners') }}</h1>
+    {% if editor %}
+    <form method="post" action="/families/{{ family.id }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_family') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="danger">{{ t('family_delete') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <dl class="facts">
+    <dt>{{ t('partner1') }}</dt><dd>{{ m.person_link(family.partner1) }}</dd>
+    <dt>{{ t('partner2') }}</dt><dd>{{ m.person_link(family.partner2) }}</dd>
+    <dt>{{ t('union_type') }}</dt><dd>{{ t('union_' ~ family.union_type) }}</dd>
+  </dl>
+  {% if family.notes %}<p class="notes">{{ family.notes }}</p>{% endif %}
+
+  {% if editor %}
+  <details>
+    <summary>{{ t('family_edit') }}</summary>
+    <form method="post" action="/families/{{ family.id }}/update">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>{{ t('partner1') }} {{ m.person_select('partner1', people, family.partner1_id) }}</label>
+      <label>{{ t('partner2') }} {{ m.person_select('partner2', people, family.partner2_id) }}</label>
+      <label>{{ t('union_type') }}
+        <select name="union_type">
+          {% for u in union_types %}<option value="{{ u }}" {{ 'selected' if family.union_type == u }}>{{ t('union_' ~ u) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('notes') }}<textarea name="notes" rows="3">{{ family.notes }}</textarea></label>
+      <button class="primary">{{ t('save') }}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="head">
+    <h2>{{ t('events') }}</h2>
+    {% if editor %}<a class="button" href="/families/{{ family.id }}/events/new">{{ t('event_add') }}</a>{% endif %}
+  </div>
+  {{ m.event_rows(events, editor) }}
+</section>
+
+<section class="card">
+  <h2>{{ t('children') }}</h2>
+  {% if children %}
+  <table class="list">
+    <tbody>
+    {% for c in children %}
+      <tr>
+        <td>{{ m.person_link(c.person) }}</td>
+        <td class="muted">{{ t('rel_' ~ c.relation) }}</td>
+        {% if editor %}
+        <td class="actions">
+          <form method="post" action="/families/{{ family.id }}/children/{{ c.person_id }}/remove" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="link-danger">{{ t('child_remove') }}</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{{ t('no_children') }}</p>
+  {% endif %}
+
+  {% if editor %}
+  <form method="post" action="/families/{{ family.id }}/children" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ m.person_select('person_id', candidates, '', true) }}
+    <select name="relation">
+      {% for r in relations %}<option value="{{ r }}">{{ t('rel_' ~ r) }}</option>{% endfor %}
+    </select>
+    <button>{{ t('child_add') }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

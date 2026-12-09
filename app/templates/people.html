@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('people_title') }}</h1>
+    {% if user.has_role('editor') %}<a class="button primary" href="/people/new">{{ t('people_new') }}</a>{% endif %}
+  </div>
+  <form method="get" action="/people" class="row search">
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ t('search_placeholder') }}" autofocus>
+    <button>{{ t('search') }}</button>
+  </form>
+  {% if people %}
+  <table class="list">
+    <tbody>
+    {% for p in people %}
+      <tr>
+        <td>{{ m.person_link(p) }}{% if p.nickname %} <small class="muted">“{{ p.nickname }}”</small>{% endif %}</td>
+        <td class="muted">{% if p.birth_surname %}{{ p.birth_surname }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if truncated %}<p class="muted">{{ t('truncated') }}</p>{% endif %}
+  {% else %}
+  <p class="muted">{{ t('no_results') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

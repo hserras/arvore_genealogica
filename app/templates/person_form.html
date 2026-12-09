@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ t('person_edit') if person else t('person_new') }}</h1>
+  {% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
+  <form method="post" action="{{ '/people/' ~ person.id ~ '/edit' if person else '/people/new' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('given_names') }}<input name="given_names" value="{{ form.given_names }}" maxlength="200" autofocus></label>
+    <label>{{ t('surname') }}<input name="surname" value="{{ form.surname }}" maxlength="200"></label>
+    <label>{{ t('birth_surname') }}<input name="birth_surname" value="{{ form.birth_surname }}" maxlength="200"></label>
+    <label>{{ t('nickname') }}<input name="nickname" value="{{ form.nickname }}" maxlength="120"></label>
+    <label>{{ t('sex') }}
+      <select name="sex">
+        {% for s in ['M', 'F', 'U'] %}<option value="{{ s }}" {{ 'selected' if form.sex == s }}>{{ t('sex_' ~ s) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('notes') }}<textarea name="notes" rows="4">{{ form.notes }}</textarea></label>
+    <button class="primary">{{ t('save') }}</button>
+    <a href="{{ '/people/' ~ person.id if person else '/people' }}">{{ t('cancel') }}</a>
+  </form>
+</section>
+{% endblock %}

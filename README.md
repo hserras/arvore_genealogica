@@ -3,7 +3,7 @@
 Aplicação web (FastAPI + SQLite) para uma árvore genealógica familiar, com autenticação e perfis
 **visualizador**, **editor** e **administrador**. Interface em português e inglês.
 
-> Estado: fase 1 (login, perfis e gestão de utilizadores). A árvore em si vem nas fases seguintes — ver [CONTEXT.md](CONTEXT.md).
+> Estado: fase 2 (pessoas, famílias e eventos com edição por editores). A visualização gráfica da árvore vem na fase 3 — ver [CONTEXT.md](CONTEXT.md).
 
 ## Desenvolvimento local
 

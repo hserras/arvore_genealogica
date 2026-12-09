@@ -1,0 +1,40 @@
+{% macro person_link(p) -%}
+{% if p %}<a href="/people/{{ p.id }}">{{ p.display_name or t('unnamed') }}</a>{% if p.life_years %} <small class="muted">({{ p.life_years }})</small>{% endif %}{% else %}<span class="muted">{{ t('none') }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro event_rows(events, editable) -%}
+{% if events %}
+<table class="list">
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td>{{ t('ev_' ~ e.type) }}</td>
+      <td>{{ fmt_date(e) }}</td>
+      <td>{{ e.place.name if e.place else '' }}</td>
+      <td>{{ e.description }}{% if e.notes %}<br><small class="muted">{{ e.notes }}</small>{% endif %}</td>
+      {% if editable %}
+      <td class="actions">
+        <a href="/events/{{ e.id }}/edit">{{ t('edit') }}</a>
+        <form method="post" action="/events/{{ e.id }}/delete" class="inline js-confirm" data-confirm="{{ t('delete') }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="link-danger">{{ t('delete') }}</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{{ t('no_events') }}</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro person_select(name, people, selected, required=False) -%}
+<select name="{{ name }}" {{ 'required' if required }}>
+  <option value="">{{ t('choose') }}</option>
+  {% for p in people %}
+    <option value="{{ p.id }}" {{ 'selected' if selected|string == p.id|string }}>{{ p.display_name or t('unnamed') }}{% if p.life_years %} ({{ p.life_years }}){% endif %} #{{ p.id }}</option>
+  {% endfor %}
+</select>
+{%- endmacro %}

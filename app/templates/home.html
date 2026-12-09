@@ -3,6 +3,6 @@
 <section class="card">
   <h1>{{ t('welcome', name=user.display_name or user.username) }}</h1>
   <p>{{ t('home_' ~ user.role) }}</p>
-  <p class="muted">{{ t('home_soon') }}</p>
+  <p><a class="button primary" href="/people">{{ t('home_people') }}</a></p>
 </section>
 {% endblock %}
