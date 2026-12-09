@@ -3,7 +3,7 @@
 Aplicação web (FastAPI + SQLite) para uma árvore genealógica familiar, com autenticação e perfis
 **visualizador**, **editor** e **administrador**. Interface em português e inglês.
 
-> Estado: fase 3 (pessoas, famílias, eventos, árvore gráfica de antepassados/descendentes e pesquisa). Média, fontes e histórico vêm na fase 4 — ver [CONTEXT.md](CONTEXT.md).
+> Estado: fase 4 (pessoas, famílias, eventos, árvore gráfica, fotos, fontes e histórico de alterações). Backups e GEDCOM vêm na fase 5 — ver [CONTEXT.md](CONTEXT.md).
 
 ## Desenvolvimento local
 
@@ -25,6 +25,7 @@ Os dados (SQLite e chave de sessão) ficam em `./data` (ou em `DATA_DIR`), fora 
    Crie a pasta `data` e dê-lhe como dono o `PUID:PGID` configurado.
 3. `docker compose pull && docker compose up -d`
 4. Reverse proxy com HTTPS (Nginx Proxy Manager, Traefik, etc.) a apontar para `http://<ip-nas>:8080`. Mantenha `COOKIE_SECURE=true`.
+   **Upload de fotos:** o Nginx limita os pedidos a 1 MB por defeito. No Nginx Proxy Manager, na aba *Advanced* do proxy host, acrescente `client_max_body_size 25m;` (um pouco acima de `MAX_UPLOAD_MB`), senão os uploads falham com erro 413.
 5. Entre com `ADMIN_USERNAME`/`ADMIN_PASSWORD`, mude a palavra-passe e crie os restantes utilizadores em **Utilizadores**.
 
 Actualizar: `docker compose pull && docker compose up -d`.
@@ -39,4 +40,4 @@ Actualizar: `docker compose pull && docker compose up -d`.
 
 ## Backup
 
-Copie a pasta `data/` (contém `arvore.db`; mais tarde também os ficheiros de média).
+Copie a pasta `data/` inteira: contém `arvore.db` (pessoas, famílias, eventos, fontes, histórico e utilizadores) e `media/` (fotos e miniaturas). A base de dados e as fotos têm de ser copiadas em conjunto.

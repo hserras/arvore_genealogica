@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('media_title') }}</h1>
+  {% if items %}
+  <div class="gallery">
+    {% for m in items %}
+    <a href="/media/{{ m.id }}"><img src="/media/{{ m.id }}/thumb" alt="{{ m.caption or m.original_name }}" loading="lazy"></a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">{{ t('media_none') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

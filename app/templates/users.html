@@ -17,7 +17,7 @@
     {% for u in users %}
       <tr>
         <td>{{ u.username }}{% if u.display_name %}<br><small class="muted">{{ u.display_name }}</small>{% endif %}</td>
-        <td>{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else t('never') }}</td>
+        <td>{{ fmt_dt(u.last_login_at) if u.last_login_at else t('never') }}</td>
         {% if u.id == user.id %}
           <td>{{ t('role_' ~ u.role) }} / {{ t('active') }}</td>
           <td></td>

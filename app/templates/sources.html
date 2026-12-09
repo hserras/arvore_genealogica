@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('sources_title') }}</h1>
+    {% if user.has_role('editor') %}<a class="button primary" href="/sources/new">{{ t('source_new') }}</a>{% endif %}
+  </div>
+  <form method="get" action="/sources" class="row search">
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ t('search') }}">
+    <button>{{ t('search') }}</button>
+  </form>
+  {% if sources %}
+  <table class="list">
+    <tbody>
+    {% for s in sources %}
+      <tr>
+        <td><a href="/sources/{{ s.id }}">{{ s.title }}</a></td>
+        <td class="muted">{{ s.author }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{{ t('no_sources') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

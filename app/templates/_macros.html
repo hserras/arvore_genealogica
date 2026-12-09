@@ -11,7 +11,8 @@
       <td>{{ t('ev_' ~ e.type) }}</td>
       <td>{{ fmt_date(e) }}</td>
       <td>{{ e.place.name if e.place else '' }}</td>
-      <td>{{ e.description }}{% if e.notes %}<br><small class="muted">{{ e.notes }}</small>{% endif %}</td>
+      <td>{{ e.description }}{% if e.notes %}<br><small class="muted">{{ e.notes }}</small>{% endif %}
+        {% if e.source %}<br><small class="muted">{{ t('source') }}: <a href="/sources/{{ e.source_id }}">{{ e.source.title }}</a>{% if e.source_detail %}, {{ e.source_detail }}{% endif %}</small>{% endif %}</td>
       {% if editable %}
       <td class="actions">
         <a href="/events/{{ e.id }}/edit">{{ t('edit') }}</a>

@@ -12,6 +12,8 @@ services:
       ADMIN_USERNAME: "${ADMIN_USERNAME:-}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
       DEFAULT_LANG: "${DEFAULT_LANG:-pt}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-20}"
+      TIMEZONE: "${TIMEZONE:-Europe/Lisbon}"
       # IP(s) do reverse proxy autorizados a enviar X-Forwarded-*; use o IP do proxy em vez de "*" se possível.
       FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-*}"
     volumes:

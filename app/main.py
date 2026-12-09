@@ -1,17 +1,18 @@
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
+from . import audit  # noqa: F401  (regista os listeners do registo de alterações)
 from .config import Settings
 from .db import Database
 from .i18n import TRANSLATIONS
 from .models import User
-from .routes import admin, auth, events, families, pages, people
+from .routes import admin, auth, changes, events, families, media, pages, people, sources
 from .security import FailureLimiter, hash_password
 from .web import BASE_DIR, Forbidden, NotAuthenticated, render
 
@@ -54,6 +55,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
+        declared = request.headers.get("content-length", "")
+        if request.method == "POST" and declared.isdigit() and int(declared) > settings.max_upload_bytes + 1024 * 1024:
+            return PlainTextResponse("Request body too large", status_code=413)
         response = await call_next(request)
         response.headers.setdefault("Content-Security-Policy", CSP)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -96,4 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(people.router)
     app.include_router(families.router)
     app.include_router(events.router)
+    app.include_router(media.router)
+    app.include_router(sources.router)
+    app.include_router(changes.router)
     return app

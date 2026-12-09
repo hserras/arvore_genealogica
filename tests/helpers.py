@@ -1,6 +1,8 @@
+import io
 import re
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 ADMIN_PW = "admin-pass-123"
 USER_PW = "viewer-pass-123"
@@ -36,10 +38,10 @@ def logged_in(app, username: str, password: str) -> TestClient:
     return client
 
 
-def post(client: TestClient, url: str, **data):
+def post(client: TestClient, path: str, /, **data):
     """POST com token CSRF obtido da página inicial."""
     data["csrf_token"] = csrf(client, "/")
-    return client.post(url, data=data)
+    return client.post(path, data=data)
 
 
 def new_person(client: TestClient, given_names: str = "Maria", surname: str = "Silva", **extra) -> int:
@@ -52,3 +54,17 @@ def new_family(client: TestClient, **fields) -> int:
     response = post(client, "/families/new", **fields)
     assert response.status_code == 303, response.text
     return int(response.headers["location"].rsplit("/", 1)[1])
+
+
+def make_image(fmt: str = "JPEG", size=(800, 600), color=(30, 120, 200)) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, fmt)
+    return buffer.getvalue()
+
+
+def upload(client: TestClient, person_id: int, data: bytes, name: str = "foto.jpg", caption: str = ""):
+    return client.post(
+        f"/people/{person_id}/media",
+        data={"csrf_token": csrf(client, "/"), "caption": caption},
+        files={"file": (name, data, "application/octet-stream")},
+    )

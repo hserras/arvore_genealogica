@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('changes_title') }}{% if person %}: {{ person.display_name or t('unnamed') }}{% endif %}</h1>
+    {% if person %}<a class="button" href="/people/{{ person.id }}">{{ t('view_profile') }}</a>{% endif %}
+  </div>
+  {% if entries %}
+  <table class="list">
+    <thead>
+      <tr><th>{{ t('change_when') }}</th><th>{{ t('change_who') }}</th><th>{{ t('change_what') }}</th></tr>
+    </thead>
+    <tbody>
+    {% for c in entries %}
+      <tr>
+        <td class="nowrap">{{ fmt_dt(c.at) }}</td>
+        <td>{{ c.username or t('system') }}</td>
+        <td>
+          {{ t('action_' ~ c.action) }} {{ t('entity_' ~ c.entity_type) }}
+          {% if c.entity_type == 'event' %}
+            <em>{{ t('ev_' ~ c.summary) if c.summary else '' }}</em>
+            {% if c.person_id and c.action != 'delete' %}<a href="/people/{{ c.person_id }}">#{{ c.person_id }}</a>{% endif %}
+          {% elif c.entity_type == 'child' %}
+            <a href="/families/{{ c.entity_id }}">{{ t('family') }} #{{ c.entity_id }}</a> ← <a href="/people/{{ c.person_id }}">#{{ c.person_id }}</a>
+          {% elif c.entity_type == 'person' and c.action != 'delete' %}
+            <a href="/people/{{ c.entity_id }}">{{ c.summary or ('#' ~ c.entity_id) }}</a>
+          {% elif c.entity_type == 'family' and c.action != 'delete' %}
+            <a href="/families/{{ c.entity_id }}">#{{ c.entity_id }}</a>
+          {% elif c.entity_type == 'media' and c.action != 'delete' %}
+            <a href="/media/{{ c.entity_id }}">{{ c.summary or ('#' ~ c.entity_id) }}</a>
+          {% elif c.entity_type == 'source' and c.action != 'delete' %}
+            <a href="/sources/{{ c.entity_id }}">{{ c.summary or ('#' ~ c.entity_id) }}</a>
+          {% else %}
+            {{ c.summary or ('#' ~ c.entity_id) }}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="pager">
+    {% set base = ('/people/' ~ person.id ~ '/history') if person else '/changes' %}
+    {% if page > 1 %}<a href="{{ base }}?page={{ page - 1 }}">← {{ t('page_prev') }}</a>{% endif %}
+    {% if has_next %}<a href="{{ base }}?page={{ page + 1 }}">{{ t('page_next') }} →</a>{% endif %}
+  </p>
+  {% else %}
+  <p class="muted">{{ t('no_changes') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

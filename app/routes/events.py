@@ -1,15 +1,34 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..dates import input_text, parse_date
 from ..deps import get_db, require_role
 from ..genealogy import get_or_create_place
-from ..models import FAMILY_EVENT_TYPES, PERSON_EVENT_TYPES, Event, Family, Person, Place, User
+from ..models import (
+    FAMILY_EVENT_TYPES,
+    PERSON_EVENT_TYPES,
+    Event,
+    Family,
+    Person,
+    Place,
+    Source,
+    User,
+)
 from ..web import flash, render, verify_csrf
 
 router = APIRouter()
+
+EMPTY_FORM = {
+    "type": "",
+    "date": "",
+    "place": "",
+    "description": "",
+    "notes": "",
+    "source_id": "",
+    "source_detail": "",
+}
 
 
 def _redirect(url: str) -> RedirectResponse:
@@ -33,7 +52,7 @@ def _owner_label(kind: str, owner: Person | Family) -> str:
 
 def _page(request, db, user, kind, owner, event=None, form=None, error=None, status_code=200):
     if form is None:
-        form = {"type": "", "date": "", "place": "", "description": "", "notes": ""}
+        form = dict(EMPTY_FORM)
         if event is not None:
             form = {
                 "type": event.type,
@@ -41,6 +60,8 @@ def _page(request, db, user, kind, owner, event=None, form=None, error=None, sta
                 "place": event.place.name if event.place else "",
                 "description": event.description,
                 "notes": event.notes,
+                "source_id": str(event.source_id or ""),
+                "source_detail": event.source_detail,
             }
     return render(
         request,
@@ -56,6 +77,7 @@ def _page(request, db, user, kind, owner, event=None, form=None, error=None, sta
         error=error,
         types=PERSON_EVENT_TYPES if kind == "person" else FAMILY_EVENT_TYPES,
         places=db.scalars(select(Place.name).order_by(Place.name)).all(),
+        sources=db.scalars(select(Source).order_by(func.lower(Source.title), Source.id)).all(),
     )
 
 
@@ -67,12 +89,20 @@ def _apply(db: Session, event: Event, kind: str, form: dict, user: User) -> str 
         parsed = parse_date(form["date"])
     except ValueError:
         return "err_date_invalid"
+    source_id = form["source_id"].strip()
+    source = None
+    if source_id:
+        source = db.get(Source, int(source_id)) if source_id.isdigit() else None
+        if source is None:
+            return "err_source_not_found"
     event.type = form["type"]
     event.date_qual = parsed.qual if parsed else None
     event.date1 = parsed.d1 if parsed else None
     event.date2 = parsed.d2 if parsed else None
     event.sort_key = parsed.sort_key if parsed else None
     event.place = get_or_create_place(db, form["place"])
+    event.source = source
+    event.source_detail = form["source_detail"].strip()[:255] if source else ""
     event.description = form["description"].strip()[:255]
     event.notes = form["notes"].strip()
     event.updated_by_id = user.id
@@ -106,21 +136,36 @@ def new_person_event(
     return _new_form(request, db, user, "person", person_id)
 
 
-@router.post("/people/{person_id}/events")
-def create_person_event(
-    request: Request,
-    person_id: int,
+def event_form(
     type: str = Form(""),
     date: str = Form(""),
     place: str = Form(""),
     description: str = Form(""),
     notes: str = Form(""),
+    source_id: str = Form(""),
+    source_detail: str = Form(""),
+) -> dict:
+    return {
+        "type": type,
+        "date": date,
+        "place": place,
+        "description": description,
+        "notes": notes,
+        "source_id": source_id,
+        "source_detail": source_detail,
+    }
+
+
+@router.post("/people/{person_id}/events")
+def create_person_event(
+    request: Request,
+    person_id: int,
+    form: dict = Depends(event_form),
     csrf_token: str = Form(""),
     user: User = Depends(require_role("editor")),
     db: Session = Depends(get_db),
 ):
     verify_csrf(request, csrf_token)
-    form = {"type": type, "date": date, "place": place, "description": description, "notes": notes}
     return _create(request, db, user, "person", person_id, form)
 
 
@@ -138,17 +183,12 @@ def new_family_event(
 def create_family_event(
     request: Request,
     family_id: int,
-    type: str = Form(""),
-    date: str = Form(""),
-    place: str = Form(""),
-    description: str = Form(""),
-    notes: str = Form(""),
+    form: dict = Depends(event_form),
     csrf_token: str = Form(""),
     user: User = Depends(require_role("editor")),
     db: Session = Depends(get_db),
 ):
     verify_csrf(request, csrf_token)
-    form = {"type": type, "date": date, "place": place, "description": description, "notes": notes}
     return _create(request, db, user, "family", family_id, form)
 
 
@@ -175,18 +215,13 @@ def edit_event_form(
 def update_event(
     request: Request,
     event_id: int,
-    type: str = Form(""),
-    date: str = Form(""),
-    place: str = Form(""),
-    description: str = Form(""),
-    notes: str = Form(""),
+    form: dict = Depends(event_form),
     csrf_token: str = Form(""),
     user: User = Depends(require_role("editor")),
     db: Session = Depends(get_db),
 ):
     verify_csrf(request, csrf_token)
     event, kind, owner = _event_context(db, event_id)
-    form = {"type": type, "date": date, "place": place, "description": description, "notes": notes}
     error = _apply(db, event, kind, form, user)
     if error:
         db.rollback()

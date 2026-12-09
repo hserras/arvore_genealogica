@@ -17,6 +17,13 @@
     <label>{{ t('event_place') }}<input name="place" value="{{ form.place }}" maxlength="255" list="places" autocomplete="off"></label>
     <datalist id="places">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>
     <label>{{ t('event_description') }}<input name="description" value="{{ form.description }}" maxlength="255"></label>
+    <label>{{ t('source') }}
+      <select name="source_id">
+        <option value="">{{ t('source_none') }}</option>
+        {% for s in sources %}<option value="{{ s.id }}" {{ 'selected' if form.source_id == s.id|string }}>{{ s.title }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t('source_detail') }}<input name="source_detail" value="{{ form.source_detail }}" maxlength="255"></label>
     <label>{{ t('notes') }}<textarea name="notes" rows="3">{{ form.notes }}</textarea></label>
     <button class="primary">{{ t('save') }}</button>
     <a href="{{ owner_url }}">{{ t('cancel') }}</a>

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% set editor = user.has_role('editor') %}
+<section class="card">
+  <div class="head">
+    <h1>{{ media.caption or media.original_name or t('media_title') }}</h1>
+    {% if editor %}
+    <form method="post" action="/media/{{ media.id }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_media') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="danger">{{ t('media_delete') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <p><a href="/media/{{ media.id }}/file"><img class="photo" src="/media/{{ media.id }}/file" alt="{{ media.caption or media.original_name }}"></a></p>
+  <p class="muted">{{ t('media_info', w=media.width, h=media.height, kb=kilobytes) }} · {{ fmt_dt(media.created_at) }}</p>
+
+  {% if editor %}
+  <form method="post" action="/media/{{ media.id }}/update" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input name="caption" value="{{ media.caption }}" maxlength="500" placeholder="{{ t('media_caption') }}">
+    <button>{{ t('save') }}</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ t('media_people') }}</h2>
+  {% if people %}
+  <table class="list">
+    <tbody>
+    {% for p in people %}
+      <tr>
+        <td>{{ m.person_link(p) }}</td>
+        {% if editor %}
+        <td class="actions">
+          <form method="post" action="/media/{{ media.id }}/people/{{ p.id }}/remove" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="link-danger">{{ t('media_untag') }}</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{{ t('none') }}</p>
+  {% endif %}
+
+  {% if editor %}
+  <form method="post" action="/media/{{ media.id }}/people" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ m.person_select('person_id', candidates, '', true) }}
+    <button>{{ t('media_tag_add') }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

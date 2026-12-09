@@ -117,6 +117,7 @@ def person_detail(
         user=user,
         person=person,
         events=sorted_events(person.events),
+        photos=sorted(person.media, key=lambda m: m.id),
         unions=unions,
         sorted_events=sorted_events,
     )

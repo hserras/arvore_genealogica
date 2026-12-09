@@ -3,11 +3,13 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Column,
     DateTime,
     ForeignKey,
     Integer,
     MetaData,
     String,
+    Table,
     Text,
     event,
 )
@@ -74,6 +76,56 @@ class Place(Base):
     name: Mapped[str] = mapped_column(String(255), unique=True)
 
 
+media_people = Table(
+    "media_people",
+    Base.metadata,
+    Column("media_id", ForeignKey("media.id", ondelete="CASCADE"), primary_key=True),
+    Column("person_id", ForeignKey("people.id", ondelete="CASCADE"), primary_key=True, index=True),
+)
+
+
+class Media(AuditMixin, Base):
+    __tablename__ = "media"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stored_name: Mapped[str] = mapped_column(String(40), unique=True)
+    original_name: Mapped[str] = mapped_column(String(255), default="")
+    mime: Mapped[str] = mapped_column(String(20))
+    size: Mapped[int] = mapped_column(Integer)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    caption: Mapped[str] = mapped_column(String(500), default="")
+
+    people: Mapped[list["Person"]] = relationship(secondary=media_people, back_populates="media")
+
+
+class Source(AuditMixin, Base):
+    __tablename__ = "sources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(String(255))
+    author: Mapped[str] = mapped_column(String(255), default="")
+    details: Mapped[str] = mapped_column(Text, default="")
+    url: Mapped[str] = mapped_column(String(500), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class ChangeLog(Base):
+    """Quem alterou o quê e quando. Sem chaves estrangeiras para sobreviver a eliminações."""
+
+    __tablename__ = "change_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    username: Mapped[str] = mapped_column(String(64), default="")
+    action: Mapped[str] = mapped_column(String(8))
+    entity_type: Mapped[str] = mapped_column(String(16))
+    entity_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    person_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    summary: Mapped[str] = mapped_column(String(255), default="")
+
+
 class Person(AuditMixin, Base):
     __tablename__ = "people"
 
@@ -92,6 +144,7 @@ class Person(AuditMixin, Base):
     child_links: Mapped[list["FamilyChild"]] = relationship(
         back_populates="person", cascade="all, delete-orphan"
     )
+    media: Mapped[list[Media]] = relationship(secondary=media_people, back_populates="people")
 
     @property
     def display_name(self) -> str:
@@ -175,10 +228,15 @@ class Event(AuditMixin, Base):
     )
     description: Mapped[str] = mapped_column(String(255), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
+    source_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sources.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source_detail: Mapped[str] = mapped_column(String(255), default="")
 
     person: Mapped[Person | None] = relationship(back_populates="events", foreign_keys=[person_id])
     family: Mapped[Family | None] = relationship(back_populates="events", foreign_keys=[family_id])
     place: Mapped[Place | None] = relationship()
+    source: Mapped[Source | None] = relationship()
 
 
 def sorted_events(events) -> list[Event]:

@@ -9,6 +9,7 @@
       <a class="button" href="/people/{{ person.id }}/tree?mode=ancestors">{{ t('tree_ancestors') }}</a>
       <a class="button" href="/people/{{ person.id }}/tree?mode=descendants">{{ t('tree_descendants') }}</a>
       {% if editor %}
+      <a class="button" href="/people/{{ person.id }}/history">{{ t('history') }}</a>
       <a class="button" href="/people/{{ person.id }}/edit">{{ t('person_edit') }}</a>
       <form method="post" action="/people/{{ person.id }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_person') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -31,6 +32,29 @@
     {% if editor %}<a class="button" href="/people/{{ person.id }}/events/new">{{ t('event_add') }}</a>{% endif %}
   </div>
   {{ m.event_rows(events, editor) }}
+</section>
+
+<section class="card">
+  <div class="head">
+    <h2>{{ t('media_title') }}</h2>
+  </div>
+  {% if photos %}
+  <div class="gallery">
+    {% for ph in photos %}
+    <a href="/media/{{ ph.id }}"><img src="/media/{{ ph.id }}/thumb" alt="{{ ph.caption or ph.original_name }}" loading="lazy"></a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">{{ t('media_none') }}</p>
+  {% endif %}
+  {% if editor %}
+  <form method="post" action="/people/{{ person.id }}/media" enctype="multipart/form-data" class="row upload">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" name="file" accept="image/jpeg,image/webp" required>
+    <input name="caption" maxlength="500" placeholder="{{ t('media_caption') }}">
+    <button>{{ t('media_upload') }}</button>
+  </form>
+  {% endif %}
 </section>
 
 <section class="card">

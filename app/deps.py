@@ -24,6 +24,7 @@ def optional_user(request: Request, db: Session = Depends(get_db)) -> User | Non
             request.session.pop("pw", None)
         user = None
     request.state.user = user
+    db.info["actor"] = (user.id, user.username) if user else None
     return user
 
 

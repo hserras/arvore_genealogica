@@ -22,6 +22,16 @@ class Settings:
     max_failed_logins: int = 5
     lockout_minutes: int = 15
     default_lang: str = "pt"
+    max_upload_mb: int = 20
+    timezone: str = "Europe/Lisbon"
+
+    @property
+    def media_dir(self) -> Path:
+        return self.data_dir / "media"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -32,6 +42,8 @@ class Settings:
             admin_username=os.environ.get("ADMIN_USERNAME", ""),
             admin_password=os.environ.get("ADMIN_PASSWORD", ""),
             default_lang=os.environ.get("DEFAULT_LANG", "pt"),
+            max_upload_mb=int(os.environ.get("MAX_UPLOAD_MB", "20")),
+            timezone=os.environ.get("TIMEZONE", "Europe/Lisbon"),
         )
 
     def resolve_secret_key(self) -> str:

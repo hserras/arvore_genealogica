@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+{% set editor = user.has_role('editor') %}
+<section class="card">
+  <div class="head">
+    <h1>{{ source.title }}</h1>
+    {% if editor %}
+    <div class="actions">
+      <a class="button" href="/sources/{{ source.id }}/edit">{{ t('source_edit') }}</a>
+      <form method="post" action="/sources/{{ source.id }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_source') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="danger">{{ t('source_delete') }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  <dl class="facts">
+    {% if source.author %}<dt>{{ t('source_author') }}</dt><dd>{{ source.author }}</dd>{% endif %}
+    {% if source.url %}<dt>{{ t('source_url') }}</dt><dd><a href="{{ source.url }}" rel="noopener noreferrer" target="_blank">{{ source.url }}</a></dd>{% endif %}
+  </dl>
+  {% if source.details %}<p class="notes">{{ source.details }}</p>{% endif %}
+  {% if source.notes %}<p class="notes">{{ source.notes }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ t('source_cited_by') }}</h2>
+  {% if events %}
+  <table class="list">
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td>{{ t('ev_' ~ e.type) }}</td>
+        <td>{{ fmt_date(e) }}</td>
+        <td>
+          {% if e.person %}<a href="/people/{{ e.person.id }}">{{ e.person.display_name or t('unnamed') }}</a>
+          {% elif e.family %}<a href="/families/{{ e.family.id }}">{{ t('family') }} #{{ e.family.id }}</a>{% endif %}
+        </td>
+        <td class="muted">{{ e.source_detail }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{{ t('none') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

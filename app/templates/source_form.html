@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ t('source_edit') if source else t('source_new') }}</h1>
+  {% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
+  <form method="post" action="{{ '/sources/' ~ source.id ~ '/edit' if source else '/sources/new' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('source_title_field') }}<input name="title" value="{{ form.title }}" maxlength="255" required autofocus></label>
+    <label>{{ t('source_author') }}<input name="author" value="{{ form.author }}" maxlength="255"></label>
+    <label>{{ t('source_details') }}<textarea name="details" rows="3">{{ form.details }}</textarea></label>
+    <label>{{ t('source_url') }}<input name="url" value="{{ form.url }}" maxlength="500" placeholder="https://"></label>
+    <label>{{ t('notes') }}<textarea name="notes" rows="3">{{ form.notes }}</textarea></label>
+    <button class="primary">{{ t('save') }}</button>
+    <a href="{{ '/sources/' ~ source.id if source else '/sources' }}">{{ t('cancel') }}</a>
+  </form>
+</section>
+{% endblock %}
