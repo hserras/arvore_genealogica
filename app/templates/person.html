@@ -5,15 +5,17 @@
 <section class="card">
   <div class="head">
     <h1>{{ person.display_name or t('unnamed') }} <small class="muted">{{ person.life_years }}</small></h1>
-    {% if editor %}
     <div class="actions">
+      <a class="button" href="/people/{{ person.id }}/tree?mode=ancestors">{{ t('tree_ancestors') }}</a>
+      <a class="button" href="/people/{{ person.id }}/tree?mode=descendants">{{ t('tree_descendants') }}</a>
+      {% if editor %}
       <a class="button" href="/people/{{ person.id }}/edit">{{ t('person_edit') }}</a>
       <form method="post" action="/people/{{ person.id }}/delete" class="inline js-confirm" data-confirm="{{ t('confirm_delete_person') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="danger">{{ t('person_delete') }}</button>
       </form>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
   <dl class="facts">
     <dt>{{ t('sex') }}</dt><dd>{{ t('sex_' ~ person.sex) }}</dd>

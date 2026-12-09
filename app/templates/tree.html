@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <div class="head">
+    <h1>{{ t('tree_title') }}: {{ person.display_name or t('unnamed') }} <small class="muted">{{ person.life_years }}</small></h1>
+    <a class="button" href="/people/{{ person.id }}">{{ t('view_profile') }}</a>
+  </div>
+  <form method="get" action="/people/{{ person.id }}/tree" class="row tree-controls">
+    <select name="mode">
+      <option value="ancestors" {{ 'selected' if mode == 'ancestors' }}>{{ t('tree_ancestors') }}</option>
+      <option value="descendants" {{ 'selected' if mode == 'descendants' }}>{{ t('tree_descendants') }}</option>
+    </select>
+    <label class="inline-label">{{ t('tree_generations') }}
+      <select name="gen">
+        {% for n in range(1, 9) %}{% if n <= 6 or mode == 'ancestors' %}<option value="{{ n }}" {{ 'selected' if n == generations }}>{{ n }}</option>{% endif %}{% endfor %}
+      </select>
+    </label>
+    <button>{{ t('tree_show') }}</button>
+  </form>
+  {% if not has_relatives %}
+    <p class="muted">{{ t('tree_no_parents') if mode == 'ancestors' else t('tree_no_children') }}</p>
+  {% endif %}
+  {% if truncated %}<div class="flash error">{{ t('tree_truncated') }}</div>{% endif %}
+  <p class="muted">{{ t('tree_hint') }}</p>
+  <div class="tree-wrap">{{ svg }}</div>
+</section>
+{% endblock %}

@@ -9,8 +9,11 @@ from sqlalchemy import (
     MetaData,
     String,
     Text,
+    event,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from .textutil import normalize_text
 
 ROLES = ("viewer", "editor", "admin")
 SEXES = ("M", "F", "U")
@@ -81,6 +84,7 @@ class Person(AuditMixin, Base):
     nickname: Mapped[str] = mapped_column(String(120), default="")
     sex: Mapped[str] = mapped_column(String(1), default="U")
     notes: Mapped[str] = mapped_column(Text, default="")
+    search_text: Mapped[str] = mapped_column(String(800), default="")
 
     events: Mapped[list["Event"]] = relationship(
         back_populates="person", cascade="all, delete-orphan", foreign_keys="Event.person_id"
@@ -180,3 +184,11 @@ class Event(AuditMixin, Base):
 def sorted_events(events) -> list[Event]:
     """Eventos por data; os sem data ficam no fim."""
     return sorted(events, key=lambda e: (e.sort_key is None, e.sort_key or 0, e.id or 0))
+
+
+@event.listens_for(Person, "before_insert")
+@event.listens_for(Person, "before_update")
+def _refresh_search_text(_mapper, _connection, person: Person) -> None:
+    person.search_text = normalize_text(
+        " ".join((person.given_names, person.surname, person.birth_surname, person.nickname))
+    )

@@ -4,8 +4,11 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..deps import get_db, require_role, require_user
+from ..i18n import translator
 from ..models import SEXES, Family, FamilyChild, Person, User, sorted_events
-from ..web import flash, render, verify_csrf
+from ..textutil import normalize_text
+from ..tree import MAX_GENERATIONS, MODES, build_ancestors, build_descendants, clamp_generations, render_svg
+from ..web import flash, get_lang, render, verify_csrf
 
 router = APIRouter()
 
@@ -51,8 +54,7 @@ def list_people(
 ):
     stmt = select(Person).options(selectinload(Person.events))
     for term in q.split()[:5]:
-        columns = (Person.given_names, Person.surname, Person.birth_surname, Person.nickname)
-        stmt = stmt.where(or_(*(col.icontains(term, autoescape=True) for col in columns)))
+        stmt = stmt.where(Person.search_text.contains(normalize_text(term), autoescape=True))
     stmt = stmt.order_by(func.lower(Person.surname), func.lower(Person.given_names), Person.id)
     people = db.scalars(stmt.limit(SEARCH_LIMIT + 1)).all()
     truncated = len(people) > SEARCH_LIMIT
@@ -117,6 +119,37 @@ def person_detail(
         events=sorted_events(person.events),
         unions=unions,
         sorted_events=sorted_events,
+    )
+
+
+@router.get("/people/{person_id}/tree")
+def person_tree(
+    request: Request,
+    person_id: int,
+    mode: str = "ancestors",
+    gen: str = "",
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    person = _get_person(db, person_id)
+    if mode not in MODES:
+        mode = "ancestors"
+    generations = clamp_generations(mode, gen)
+    if mode == "ancestors":
+        tree = build_ancestors(person, generations)
+    else:
+        tree = build_descendants(db, person, generations)
+    return render(
+        request,
+        "tree.html",
+        user=user,
+        person=person,
+        mode=mode,
+        generations=generations,
+        max_generations=MAX_GENERATIONS[mode],
+        has_relatives=bool(tree.root.kids),
+        truncated=tree.truncated,
+        svg=render_svg(tree, translator(get_lang(request))("unnamed")),
     )
 
 

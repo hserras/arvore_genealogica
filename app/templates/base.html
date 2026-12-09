@@ -19,8 +19,9 @@
   </nav>
   <div class="right">
     <span class="lang">
-      <a href="/lang/pt?next={{ request.url.path | urlencode }}">PT</a> |
-      <a href="/lang/en?next={{ request.url.path | urlencode }}">EN</a>
+      {% set here = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+      <a href="/lang/pt?next={{ here | urlencode }}">PT</a> |
+      <a href="/lang/en?next={{ here | urlencode }}">EN</a>
     </span>
     {% if user %}
       <span class="who">{{ user.display_name or user.username }} <small class="badge">{{ t('role_' ~ user.role) }}</small></span>

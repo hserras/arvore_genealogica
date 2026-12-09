@@ -31,7 +31,7 @@
 {%- endmacro %}
 
 {% macro person_select(name, people, selected, required=False) -%}
-<select name="{{ name }}" {{ 'required' if required }}>
+<select name="{{ name }}" class="js-picker" data-placeholder="{{ t('picker_search') }}" data-required-msg="{{ t('picker_required') }}" {{ 'required' if required }}>
   <option value="">{{ t('choose') }}</option>
   {% for p in people %}
     <option value="{{ p.id }}" {{ 'selected' if selected|string == p.id|string }}>{{ p.display_name or t('unnamed') }}{% if p.life_years %} ({{ p.life_years }}){% endif %} #{{ p.id }}</option>

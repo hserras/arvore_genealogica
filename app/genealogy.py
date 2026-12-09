@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from .models import Family, FamilyChild, Person, Place
@@ -49,6 +49,22 @@ def check_links(db: Session, partner_ids: list[int], child_ids: list[int]) -> st
         if any(child_id in ancestor_ids(db, pid) for pid in partner_ids):
             return "err_cycle"
     return None
+
+
+def birth_sort_key(person: Person) -> int:
+    """Chave de ordenação pelo nascimento; pessoas sem data de nascimento ficam no fim."""
+    keys = [e.sort_key for e in person.events if e.type == "birth" and e.sort_key]
+    return min(keys, default=10**9)
+
+
+def unions_of(db: Session, person: Person) -> list[Family]:
+    return list(
+        db.scalars(
+            select(Family)
+            .where(or_(Family.partner1_id == person.id, Family.partner2_id == person.id))
+            .order_by(Family.id)
+        )
+    )
 
 
 def people_options(db: Session) -> list[Person]:

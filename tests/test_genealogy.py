@@ -38,6 +38,18 @@ def test_person_requires_a_name_and_valid_sex(editor):
     assert post(editor, "/people/new", given_names="Ana", sex="Z").status_code == 400
 
 
+def test_search_ignores_accents_and_case(editor):
+    pid = new_person(editor, "João", "Conceição")
+    new_person(editor, "Maria", "Silva")
+    for query in ("joao", "CONCEICAO", "joão conceição", "conceicao joao"):
+        found = editor.get("/people", params={"q": query}).text
+        assert "João Conceição" in found and "Maria Silva" not in found
+
+    post(editor, f"/people/{pid}/edit", given_names="Zé", surname="Conceição", sex="M")
+    assert "Zé Conceição" not in editor.get("/people", params={"q": "joao"}).text
+    assert "Zé Conceição" in editor.get("/people", params={"q": "ze"}).text
+
+
 def test_person_edit_and_search(editor):
     pid = new_person(editor, "João", "Serras", nickname="Joãozinho")
     new_person(editor, "Maria", "Silva")

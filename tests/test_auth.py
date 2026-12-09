@@ -88,3 +88,11 @@ def test_language_switch(client):
     assert "Welcome" in client.get("/").text
     client.get("/lang/pt")
     assert "Bem-vindo" in client.get("/").text
+
+
+def test_language_switch_keeps_query_string(client):
+    login(client, "admin", ADMIN_PW)
+    page = client.get("/people", params={"q": "ana"}).text
+    assert "/lang/en?next=/people%3Fq%3Dana" in page
+    response = client.get("/lang/en", params={"next": "/people?q=ana"})
+    assert response.headers["location"] == "/people?q=ana"

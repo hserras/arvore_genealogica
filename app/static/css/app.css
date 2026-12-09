@@ -8,6 +8,7 @@
   --line: #ddd7ca;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
 a { color: var(--accent); }
 .topbar { display: flex; align-items: center; gap: 1.5rem; padding: .6rem 1.2rem; background: var(--accent); color: #fff; flex-wrap: wrap; }
@@ -56,3 +57,23 @@ details { margin-top: .8rem; }
 summary { cursor: pointer; color: var(--accent); }
 form.search { margin-bottom: 1rem; }
 form.search input { flex: 1; }
+.picker { position: relative; }
+.picker input { margin-top: .25rem; }
+.picker-results { position: absolute; z-index: 10; left: 0; right: 0; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 4px; max-height: 240px; overflow: auto; box-shadow: 0 4px 10px rgba(0, 0, 0, .12); }
+.picker-results li { padding: .4rem .6rem; cursor: pointer; }
+.picker-results li:hover { background: #e8f1ec; }
+.inline-label { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.inline-label select { width: auto; margin: 0; }
+.tree-controls { margin-bottom: .8rem; }
+.tree-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: #fcfbf8; padding: .5rem; }
+svg.tree { display: block; }
+svg.tree a { cursor: pointer; }
+svg.tree .edge { fill: none; stroke: #b5ae9f; stroke-width: 1.5; }
+svg.tree .node rect { fill: #fff; stroke: var(--line); stroke-width: 1.5; }
+svg.tree .node.sex-M rect { fill: #e8f0fa; }
+svg.tree .node.sex-F rect { fill: #fbe9ef; }
+svg.tree .node.root rect { stroke: var(--accent); stroke-width: 3; }
+svg.tree a:hover .node rect { stroke: var(--accent); }
+svg.tree text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+svg.tree text.name { font-size: 13px; font-weight: 600; fill: #222; }
+svg.tree text.sub { font-size: 11px; fill: #666; }

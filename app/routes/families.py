@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..deps import get_db, require_role, require_user
-from ..genealogy import check_links, people_options
+from ..genealogy import birth_sort_key, check_links, people_options
 from ..models import RELATIONS, UNION_TYPES, Family, FamilyChild, Person, User, sorted_events
 from ..web import flash, render, verify_csrf
 
@@ -118,8 +118,7 @@ def create_family(
 
 
 def _birth_key(link: FamilyChild) -> tuple[int, int]:
-    keys = [e.sort_key for e in link.person.events if e.type == "birth" and e.sort_key]
-    return (min(keys, default=10**9), link.person_id)
+    return (birth_sort_key(link.person), link.person_id)
 
 
 @router.get("/{family_id}")
