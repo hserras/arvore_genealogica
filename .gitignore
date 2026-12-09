@@ -9,3 +9,6 @@ data/
 *.db-shm
 .idea/
 .vscode/
+
+# Cópia criada pela UGOS ao importar o projeto (ficheiro local, não faz parte do repositório)
+docker-compose.yaml
