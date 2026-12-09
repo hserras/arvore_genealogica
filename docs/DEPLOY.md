@@ -32,16 +32,13 @@ Fases: **1.** instalar e testar na rede local → **2.** HTTPS + nome → **3.**
    - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: o primeiro administrador. **A aplicação recusa arrancar** com a
      palavra-passe de exemplo ou com uma fraca (mínimo 10 caracteres, com letras e números ou símbolos).
    - `COOKIE_SECURE=false` **só para este teste na rede local** (será `true` no passo 2.4).
-   - `PUID` / `PGID`: utilizador dono da pasta `data`. Em SSH, `id <utilizador>` mostra os valores. Se tiver
-     problemas de permissões, `PUID=0` e `PGID=0` (root) resolvem, com menos isolamento.
-4. A pasta `data` tem de ser gravável por esse `PUID:PGID`. Se a pasta `data` não existir quando o projeto
-   arranca, **o Docker cria-a como `root`** e a aplicação (utilizador 1000 por defeito) não consegue escrever
-   nela. Resolva de uma destas formas:
-   - em SSH: `sudo chown -R 1000:1000 data` (ajuste os números ao `PUID:PGID`); ou
-   - no `.env`: `PUID=0` e `PGID=0` (a aplicação corre como root dentro do contentor; é o mais simples numa
-     NAS, com menos isolamento); ou
-   - se a UGOS **não ler o `.env`**, o `PUID`/`PGID` do `.env` não conta e o compose usa 1000:1000: defina as
-     variáveis no ecrã do projeto ou altere no `docker-compose.yml` a linha `user:` para `user: "0:0"`.
+   - `PUID` / `PGID`: utilizador (UID/GID) com que a aplicação corre dentro do contentor. Por defeito é `0`/`0`
+     (root), o que funciona sempre numa NAS, mesmo que o Docker crie a pasta `data` como root. Para mais
+     isolamento, use o UID/GID dono da pasta `data` (em SSH, `ls -ln` na pasta ou `id <utilizador>` mostram-nos)
+     e dê-lhe permissões com `sudo chown -R UID:GID data`.
+4. Se a UGOS **não ler o `.env`**, o `PUID`/`PGID` do `.env` não conta e o compose usa o valor por defeito
+   (`0:0`). Se mudar para um utilizador não-root e a aplicação reclamar de permissões ("A pasta de dados … não é
+   gravável"), confirme que o dono da pasta `data` é esse mesmo UID/GID.
 
 ### 1.2 Criar o projeto
 
@@ -192,7 +189,7 @@ de segurança se a base de dados já tiver sido migrada.
 |---|---|---|
 | O login "não faz nada" / aviso de que a ligação não usa HTTPS | `COOKIE_SECURE=true` com acesso por `http://` | Aceda por HTTPS; para testes na LAN, `COOKIE_SECURE=false` |
 | O contentor reinicia e o log fala de `ADMIN_PASSWORD` | Palavra-passe de exemplo ou fraca | Defina uma palavra-passe própria no `.env` |
-| `unable to open database file`, `PermissionError` ou "A pasta de dados … não é gravável" | A pasta `data` não é gravável pelo `PUID:PGID` (ou foi criada como root pelo Docker) | Ver o ponto 4 da secção 1.1: `chown -R PUID:PGID data` ou `PUID=0 PGID=0` |
+| `unable to open database file`, `PermissionError` ou "A pasta de dados … não é gravável" | O utilizador `PUID:PGID` não pode escrever na pasta `data` (acontece se usar um utilizador não-root e a pasta pertencer a outro, por exemplo a root) | Use `PUID=0 PGID=0` ou `chown -R PUID:PGID data` (ponto 3 da secção 1.1) |
 | Erro 413 ao carregar fotos | O proxy limita o tamanho dos pedidos | `client_max_body_size 25m;` no *Advanced* do NPM |
 | Toda a gente é bloqueada ao mesmo tempo após falhas | A aplicação vê o IP do proxy e não o do visitante | `FORWARDED_ALLOW_IPS=*` (ou o IP do proxy) no `.env` |
 | O certificado não é emitido | Porta 80 inacessível / CGNAT | Use o *DNS Challenge*; confirme o ponto 2.2 |

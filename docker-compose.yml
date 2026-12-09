@@ -3,7 +3,7 @@ services:
     image: ghcr.io/hserras/arvore_genealogica:latest
     container_name: arvore_genealogica
     restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
+    user: "${PUID:-0}:${PGID:-0}"
     ports:
       - "${HOST_PORT:-8081}:8000"
     environment:
