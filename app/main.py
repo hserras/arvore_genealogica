@@ -16,7 +16,7 @@ from .config import EXAMPLE_ADMIN_PASSWORD, Settings, ensure_writable
 from .db import Database
 from .i18n import TRANSLATIONS
 from .models import User
-from .routes import admin, auth, changes, events, families, media, pages, people, sources
+from .routes import admin, auth, changes, data, events, families, media, pages, people, sources
 from .routes import backup as backup_routes
 from .security import FailureLimiter, hash_password, password_error
 from .web import BASE_DIR, Forbidden, NotAuthenticated, render
@@ -136,4 +136,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(sources.router)
     app.include_router(changes.router)
     app.include_router(backup_routes.router)
+    app.include_router(data.router)
     return app

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('data_title') }}</h1>
+  {% if error %}<div class="flash error">{{ t(error) }}</div>{% endif %}
+  {% if error_text %}<div class="flash error">{{ error_text }}</div>{% endif %}
+
+  <h2>{{ t('export_title') }}</h2>
+  <p class="muted">{{ t('export_text') }}</p>
+  <p><a class="button primary" href="/admin/data/export.ged">{{ t('export_button') }}</a></p>
+</section>
+
+<section class="card">
+  <h2>{{ t('import_title') }}</h2>
+  <p class="muted">{{ t('import_text') }}</p>
+  <form method="post" action="/admin/data/preview" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('import_file') }}<input type="file" name="file" accept=".ged,.xlsx,.csv" required></label>
+    <label class="check"><input type="checkbox" name="skip_duplicates" value="1" checked> {{ t('import_skip') }}</label>
+    <button class="primary">{{ t('import_preview_button') }}</button>
+    <a href="/admin/data/template.xlsx">{{ t('import_template') }}</a>
+  </form>
+</section>
+{% endblock %}

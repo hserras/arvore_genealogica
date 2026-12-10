@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('preview_title') }}</h1>
+  <p class="muted">{{ t('preview_file', name=filename) }}</p>
+  <p><strong>{{ t('preview_counts', people=stats.people, families=stats.families, events=stats.events, sources=stats.sources) }}</strong></p>
+  {% if skip and duplicates %}<div class="flash success">{{ t('preview_duplicates', n=duplicates) }}</div>{% endif %}
+
+  {% if warnings %}
+  <h2>{{ t('preview_warnings') }}</h2>
+  <ul class="warnings">
+    {% for w in warnings %}<li>{{ w }}</li>{% endfor %}
+  </ul>
+  {% if more_warnings %}<p class="muted">{{ t('preview_more_warnings', n=more_warnings) }}</p>{% endif %}
+  {% endif %}
+
+  <h2>{{ t('preview_sample') }}</h2>
+  <table class="list">
+    <tbody>
+    {% for p in sample %}
+      <tr><td>{{ p.full_name or t('unnamed') }}</td><td class="muted">{{ p.birth_year() }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="muted">{{ t('preview_backup_note') }}</p>
+  <form method="post" action="/admin/data/import" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if skip %}<input type="hidden" name="skip_duplicates" value="1">{% endif %}
+    <button class="primary">{{ t('preview_confirm') }}</button>
+  </form>
+  <form method="post" action="/admin/data/cancel" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button>{{ t('cancel') }}</button>
+  </form>
+</section>
+{% endblock %}

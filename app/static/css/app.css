@@ -90,6 +90,9 @@ th { text-align: left; padding: .4rem .5rem; color: var(--muted); font-weight: 6
 fieldset { border: 1px solid var(--line); border-radius: 6px; padding: .5rem .8rem .2rem; margin: 0 0 .8rem; }
 legend { padding: 0 .3rem; color: var(--muted); font-size: .9rem; }
 .small { font-size: .8rem; }
+label.check { display: flex; align-items: center; gap: .5rem; }
+label.check input { width: auto; margin: 0; }
+ul.warnings { margin: .3rem 0 1rem; padding-left: 1.2rem; font-size: .9rem; }
 svg.tree g.selected rect { stroke: var(--accent); stroke-width: 3; fill: #fff6cc; }
 @media (max-width: 900px) {
   .tree-layout { display: block; }

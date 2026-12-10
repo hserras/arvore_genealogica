@@ -40,6 +40,16 @@ Atualizar: `docker compose pull && docker compose up -d` (faça antes uma cópia
 - Alterar/repor a palavra-passe invalida as sessões existentes.
 - Cabeçalhos de segurança (CSP, X-Frame-Options, etc.).
 
+## Importar e exportar dados
+
+Página **Import/Export** (só administradores):
+
+- **Exportar** todos os dados em **GEDCOM 5.5.1** (`.ged`, UTF-8): pessoas, famílias, eventos, fontes, estado vivo/falecido e tipo de ligação dos filhos (biológico/adotivo/acolhimento). As fotos não vão no ficheiro (usam-se as cópias de segurança).
+- **Importar** de GEDCOM (`.ged`), Excel (`.xlsx`) ou CSV. Há um **modelo de Excel** para descarregar (uma linha por pessoa; pais e cônjuge por ID ou por nome). A importação reconhece também cabeçalhos parecidos em português e inglês («Nome completo», «Data de nascimento», «Pai», «Mãe»…) e avisa do que não percebeu.
+- Fluxo seguro: **pré-visualização** (nada é gravado) → confirmar → é criada uma **cópia de segurança** automática → a importação corre numa só transação (se falhar, nada muda). Opção para **saltar pessoas que já existem** (mesmo nome e ano de nascimento), o que permite repetir uma importação sem duplicar.
+- Tudo o que é importado fica no histórico de alterações com o nome de quem importou.
+- Limites conhecidos: GEDCOM em ANSEL não é suportado (exporte como UTF-8); fotos/multimédia referenciados no GEDCOM são ignorados (com aviso); numa fonte só se guarda a primeira citação de cada evento (as restantes ficam nas notas); numa folha de Excel o último nome é tomado como apelido quando só há «Nome completo».
+
 ## Backup e restauro
 
 - **Automático:** todos os dias à hora `BACKUP_HOUR` (fuso `TIMEZONE`) é criado `data/backups/arvore-AAAAMMDD-HHMMSS.zip`, e só as últimas `BACKUP_KEEP` ficam guardadas. Se a NAS estiver desligada a essa hora, é criada uma cópia ao arrancar (um minuto depois) quando a última tiver mais de 26 horas.

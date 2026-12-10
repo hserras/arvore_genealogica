@@ -47,6 +47,15 @@ def _validate(year: int, month: int | None = None, day: int | None = None) -> st
     return f"{year:04d}-{month:02d}-{day:02d}"
 
 
+def make_iso(year: int, month: int | None = None, day: int | None = None) -> str:
+    """Data parcial em ISO ('1920', '1920-05', '1920-05-13'); levanta ValueError se for inválida."""
+    return _validate(year, month, day)
+
+
+def sort_key_of(iso: str) -> int:
+    return _key(iso)
+
+
 def _key(iso: str) -> int:
     parts = [int(p) for p in iso.split("-")]
     parts += [1] * (3 - len(parts))
